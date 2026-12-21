@@ -71,6 +71,8 @@ const T = {
   samples_label: ["조회 추천 한자:", "Suggested characters:", "おすすめの漢字:", "推薦查詢的字:", "推荐查询的字:"],
   timeline_of: ["의 변천", " — evolution", " の変遷", " 的演變", " 的演变"],
   stages_have: ["(8단계 중 {n}단계 자료 있음)", "({n} of 8 stages have images)", "(8段階中 {n}段階の資料あり)", "(8 個階段中有 {n} 個有資料)", "(8 个阶段中有 {n} 个有资料)"],
+  indexing_wait: ["데이터 색인 중이에요. 끝나면 자동으로 다시 보여줘요 (처음 한 번은 몇 분 걸려요)", "Indexing data. This view refreshes automatically when it's done (the first run takes a few minutes)", "データを索引中です。終わると自動で再表示します(初回は数分かかります)", "正在建立資料索引,完成後會自動重新顯示(第一次需要幾分鐘)", "正在建立数据索引,完成后会自动重新显示(第一次需要几分钟)"],
+  indexing_short: ["데이터 색인 중...", "Indexing data...", "データを索引中...", "正在建立索引...", "正在建立索引..."],
   no_data: ["자료 없음", "No images", "資料なし", "無資料", "无资料"],
   no_data_sub: ["이 시대 자형은<br>아직 모으지 못했어요", "No form from this era<br>has been collected yet", "この時代の字形は<br>まだ集まっていません", "這個時代的字形<br>還沒有收集到", "这个时代的字形<br>还没有收集到"],
   no_match: ["인식된 글자가 없습니다.", "No character recognized.", "認識された文字がありません。", "沒有辨識出文字。", "没有识别出文字。"],

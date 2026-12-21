@@ -431,12 +431,60 @@ def merge_indexes(base: dict[str, dict[str, list[Path]]], extra: dict[str, dict[
     return base
 
 
-def refresh_index() -> int:
+INDEX_CACHE_FILE = Path(__file__).resolve().parent / "models" / "index_cache.json"
+INDEXING = {"busy": True}
+
+
+def _index_signature() -> dict[str, float]:
+    """데이터 폴더와 바로 아래 항목들의 수정 시각. 바뀌면 색인을 다시 만듦."""
+    sig: dict[str, float] = {}
+    for root in (DEFAULT_DIR, CURSIVE_DIR):
+        if not root.exists():
+            continue
+        sig[str(root)] = root.stat().st_mtime
+        for child in root.iterdir():
+            try:
+                sig[str(child)] = child.stat().st_mtime
+            except OSError:
+                pass
+    return sig
+
+
+def _load_index_cache(sig: dict[str, float]) -> dict[str, dict[str, list[Path]]] | None:
+    try:
+        data = json.loads(INDEX_CACHE_FILE.read_text(encoding="utf-8"))
+        if data.get("signature") != sig:
+            return None
+        return {ch: {st: [Path(x) for x in ps] for st, ps in sm.items()} for ch, sm in data["index"].items()}
+    except Exception:
+        return None
+
+
+def _save_index_cache(sig: dict[str, float], index: dict[str, dict[str, list[Path]]]) -> None:
+    try:
+        INDEX_CACHE_FILE.parent.mkdir(exist_ok=True)
+        payload = {"signature": sig, "index": {ch: {st: [str(x) for x in ps] for st, ps in sm.items()} for ch, sm in index.items()}}
+        tmp = INDEX_CACHE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(INDEX_CACHE_FILE)
+    except Exception as exc:
+        append_log(f"index cache save failed: {exc}")
+
+
+def refresh_index(force: bool = True) -> int:
+    """데이터 색인. force=False면 폴더가 안 바뀌었을 때 디스크 캐시(models/index_cache.json)를 바로 씀."""
     global INDEX_CACHE, STATS_CACHE, DATASETS_CACHE, TEMPLATE_CHARS, TEMPLATE_MATRIX
-    merged = build_index(DEFAULT_DIR)
-    cursive_idx = build_index(CURSIVE_DIR)
-    merge_indexes(merged, cursive_idx)
+    INDEXING["busy"] = True
+    sig = _index_signature()
+    merged = None if force else _load_index_cache(sig)
+    if merged is None:
+        merged = build_index(DEFAULT_DIR)
+        cursive_idx = build_index(CURSIVE_DIR)
+        merge_indexes(merged, cursive_idx)
+        _save_index_cache(sig, merged)
+    # 조회에 필요한 색인부터 바로 쓸 수 있게 하고, 느린 통계(폴더 용량 등)는 그 뒤에 계산
     INDEX_CACHE = merged
+    INDEXING["busy"] = False
     STATS_CACHE = get_collection_stats()
     DATASETS_CACHE = get_dataset_link_status()
     TEMPLATE_CHARS, TEMPLATE_MATRIX = build_template_cache(list(INDEX_CACHE.keys()))
@@ -900,7 +948,8 @@ HTML_PAGE = """<!DOCTYPE html>
         const st = await res.json();
         document.getElementById("dataDir").textContent = st.data_dir;
         document.getElementById("cursiveDir").textContent = st.cursive_dir;
-        document.getElementById("indexBadge").textContent = t("index_badge", { n: fmtNum(st.indexed_chars) });
+        document.getElementById("indexBadge").textContent = st.indexing ? t("indexing_short") : t("index_badge", { n: fmtNum(st.indexed_chars) });
+        if (st.indexing) setTimeout(pollStatus, 3000);
         document.getElementById("downloadBtn").disabled = st.running;
         document.getElementById("cursiveDownloadBtn").disabled = st.running;
         if (st.stats) {
@@ -976,6 +1025,11 @@ HTML_PAGE = """<!DOCTYPE html>
       currentData = await res.json();
       stageIndices = { OBC: 0, BI: 0, SAC: 0, WSC: 0, SS: 0, CS: 0, RUNNING: 0, CURSIVE: 0 };
       renderGrid();
+      // 서버가 아직 데이터 색인 중이면 잠시 뒤 같은 글자를 다시 조회
+      clearTimeout(window.__retryChar);
+      if (currentData.indexing) window.__retryChar = setTimeout(() => {
+        if (document.getElementById("charInput").value === ch) searchChar();
+      }, 3000);
       document.getElementById("timelineHead").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
@@ -991,7 +1045,10 @@ HTML_PAGE = """<!DOCTYPE html>
       const head = document.getElementById("timelineHead");
       const invert = document.getElementById("invertCheck").checked;
       grid.innerHTML = "";
-      if (currentData.char) {
+      if (currentData.char && currentData.indexing) {
+        head.innerHTML = `<b style="font-size:26px; color:var(--text);">${currentData.char}</b>
+          <span style="margin-left:10px; color:var(--warn, #ffb74d);">${t("indexing_wait")}</span>`;
+      } else if (currentData.char) {
         const have = STAGES.filter(([c]) => ((currentData.stages || {})[c] || []).length).length;
         head.innerHTML = `<b style="font-size:26px; color:var(--text);">${currentData.char}</b>
           <span>${t("timeline_of")} · ${stageChain()}</span>
@@ -1006,6 +1063,7 @@ HTML_PAGE = """<!DOCTYPE html>
         const card = document.createElement("div");
         card.className = "stage-card";
         if (!list.length) card.style.opacity = "0.45";
+        if (currentData.indexing) card.style.opacity = "0.6";
 
         const header = document.createElement("div");
         header.className = code === "CURSIVE" ? "stage-title cursive" : "stage-title";
@@ -1019,6 +1077,8 @@ HTML_PAGE = """<!DOCTYPE html>
           img.src = "/api/image?path=" + encodeURIComponent(list[idx]);
           if (invert) img.className = "invert";
           wrap.appendChild(img);
+        } else if (currentData.indexing) {
+          wrap.innerHTML = "<div style='text-align:center; line-height:1.6;'>" + t("indexing_short") + "</div>";
         } else {
           wrap.innerHTML = "<div style='text-align:center; line-height:1.6;'>" + t("no_data") + "<br><span style='font-size:11px;'>" + t("no_data_sub") + "</span></div>";
         }
@@ -1257,6 +1317,7 @@ class Handler(BaseHTTPRequestHandler):
                     "data_dir": STATE["data_dir"],
                     "cursive_dir": STATE["cursive_dir"],
                     "indexed_chars": len(INDEX_CACHE),
+                    "indexing": INDEXING["busy"],
                     "stats": STATS_CACHE,
                     "datasets": DATASETS_CACHE,
                 }
@@ -1268,7 +1329,7 @@ class Handler(BaseHTTPRequestHandler):
             ch = (qs.get("c") or [""])[0][:1]
             stage_map = INDEX_CACHE.get(ch, {})
             stages_out = {code: [str(p) for p in stage_map.get(code, [])] for code, _, _ in STAGES}
-            self._send_json({"char": ch, "stages": stages_out})
+            self._send_json({"char": ch, "stages": stages_out, "indexing": INDEXING["busy"]})
             return
 
         if parsed.path == "/api/image":
@@ -1367,7 +1428,7 @@ if __name__ == "__main__":
 
     def init_bg() -> None:
         append_log("초기 데이터 색인 및 손글씨 템플릿 생성 중...")
-        count = refresh_index()
+        count = refresh_index(force=False)
         append_log(f"준비 완료! 색인된 한자: {count}자")
 
     threading.Thread(target=init_bg, daemon=True).start()
