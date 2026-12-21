@@ -502,7 +502,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-i18n="doc_title">EVOBC &amp; 초서체 다운로더 · 자형 변천 뷰어</title>
+  <title>Chinese Character Evolution Viewer</title>
   <script src="/i18n.js"></script>
   <style>
     :root {
@@ -527,6 +527,7 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     .container { max-width: 1440px; margin: 0 auto; }
     h1 { margin: 0 0 8px; font-size: 24px; color: var(--accent); }
+    body[data-page="viewer"] .only-download, body[data-page="download"] .only-viewer { display: none !important; }
     .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
     .panel {
       background: var(--card);
@@ -711,13 +712,15 @@ HTML_PAGE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="container">
-    <div class="row" style="justify-content:space-between;"><h1 data-i18n="h1" style="margin:0;">EVOBC &amp; 초서체 다운로더 · 한자 자형 변천 뷰어</h1>
-    <label style="font-size:13px; color:var(--muted);"><span data-i18n="lang_label">언어</span> <select id="langSelect"></select></label></div>
-    <div class="sub">
-      EVOBC: <code id="dataDir">E:\\Hanjaproject\\EVOBC</code> · <span data-i18n="sub_cursive">초서/행서:</span> <code id="cursiveDir">E:\\Hanjaproject\\CURSIVE</code> · <span data-stage-chain></span>
+    <div id="navbar"></div>
+    <h1 class="only-viewer" data-i18n="h1_viewer">한자 자형 변천 뷰어</h1>
+    <h1 class="only-download" data-i18n="h1_download">데이터 다운로드 · 수집 현황</h1>
+    <div class="sub only-viewer"><span data-stage-chain></span></div>
+    <div class="sub only-download">
+      EVOBC: <code id="dataDir">E:\\Hanjaproject\\EVOBC</code> · <span data-i18n="sub_cursive">초서/행서:</span> <code id="cursiveDir">E:\\Hanjaproject\\CURSIVE</code>
     </div>
 
-    <div class="panel">
+    <div class="panel only-download">
       <div class="section-title" data-i18n="sec1">1) EVOBC (갑골문 ~ 예서) 다운로드</div>
       <div class="row">
         <input id="targetInput" class="grow" type="text" data-i18n-ph="ph_target" placeholder="EVOBC Hugging Face ID 또는 URL" />
@@ -745,7 +748,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div id="logBox" class="log-box" data-i18n="log_ready">준비 완료. 원하는 링크를 선택한 뒤 다운로드 버튼을 클릭하세요.</div>
     </div>
 
-    <div class="panel">
+    <div class="panel only-download">
       <div class="row">
         <div class="section-title" style="margin:0;" data-i18n="stats_title">수집 데이터 현황</div>
         <span id="statsSummary" style="font-size:13px; color:var(--ok); margin-left:8px;" data-i18n="stats_loading">집계 중...</span>
@@ -767,21 +770,19 @@ HTML_PAGE = """<!DOCTYPE html>
       </table>
     </div>
 
-    <div class="panel">
+    <div class="panel only-viewer">
       <div class="row">
         <input id="charInput" type="text" maxlength="2" style="width:90px; text-align:center; font-size:20px; font-weight:700;" placeholder="日" onkeydown="if(event.key==='Enter') searchChar()" />
         <button onclick="searchChar()" data-i18n="btn_search">자형 조회</button>
         <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer;">
           <input id="invertCheck" type="checkbox" checked onchange="renderGrid()" /> <span data-i18n="invert">흑백 반전 (다크모드용)</span>
         </label>
-        <button class="btn-secondary" onclick="reindexData()" data-i18n="btn_rescan">폴더 다시 스캔</button>
-        <button class="btn-secondary" onclick="toggleDrawPanel()" data-i18n="btn_draw">손글씨 · 사진으로 찾기</button>
-        <a href="/train" class="btn-secondary" style="text-decoration:none; padding:8px 12px; border-radius:8px; font-size:13px;" data-i18n="btn_train">학습 과정 보기</a>
+                <button class="btn-secondary" onclick="toggleDrawPanel()" data-i18n="btn_draw">손글씨 · 사진으로 찾기</button>
         <span id="indexBadge" class="status-badge">색인된 글자: 0자</span>
       </div>
       <div id="drawPanel" class="draw-box">
         <div>
-          <div style="font-size:13px; color:var(--muted); margin-bottom:6px;" data-i18n="draw_hint">마우스 · 터치패드 · 터치모니터로 한자 쓰기</div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:6px;" data-i18n="draw_hint">마우스 · 터치모니터로 한자 쓰기</div>
           <canvas id="drawCanvas" width="210" height="210"></canvas>
           <div class="row" style="margin-top:8px;">
             <button onclick="recognizeCanvas()" data-i18n="btn_recog">인식해서 조회</button>
@@ -1167,10 +1168,11 @@ HTML_PAGE = """<!DOCTYPE html>
     }
 
     let lastMatchData = null;
-    buildLangSelect(() => { renderGrid(); loadReadmeLinks(); pollStatus(); if (lastMatchData) renderMatchBox(lastMatchData); });
+    const PAGE = document.body.dataset.page || "viewer";
+    buildNav(PAGE, () => { renderGrid(); if (PAGE === "download") loadReadmeLinks(); pollStatus(); if (lastMatchData) renderMatchBox(lastMatchData); });
     applyI18n();
     renderGrid();
-    loadReadmeLinks();
+    if (PAGE === "download") loadReadmeLinks();
     pollStatus();
   </script>
 </body>
@@ -1192,8 +1194,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/":
-            body = HTML_PAGE.encode("utf-8")
+        if parsed.path in ("/", "/download"):
+            page = "download" if parsed.path == "/download" else "viewer"
+            body = HTML_PAGE.replace("<body>", f'<body data-page="{page}">', 1).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

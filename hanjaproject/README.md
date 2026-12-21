@@ -1,4 +1,4 @@
-# hanjaproject — 갑골문부터 초서까지 한자 자형 변천 뷰어 + 인식 모델
+# hanjaproject — Chinese Character Evolution Viewer (한자 자형 변천 뷰어)
 
 손글씨나 사진으로 한자를 인식하고, 그 글자의 모양이 **갑골문 → 금문 → 춘추 → 전국 → 소전 → 예서 → 행서 → 초서**로 어떻게 바뀌었는지 한 줄로 보여주는 로컬 웹앱입니다.
 인식은 모아둔 옛 자형 데이터로 Kaggle GPU에서 학습한 CNN(작은 ResNet, 64x64 입력, 8,079자)으로 합니다.
@@ -39,7 +39,17 @@
 1. Python 가상환경을 만들고 `pip install -r requirements.txt`
 2. 데이터를 `E:\Hanjaproject\EVOBC`, `E:\Hanjaproject\CURSIVE`에 둡니다 (화면의 다운로드 버튼으로도 받을 수 있음).
 3. 학습된 모델 `model.onnx`(또는 `model.pt`)와 `labels.json`을 `models\`에 둡니다. 모델이 없으면 예전 폰트 형상 비교로 자동으로 돌아갑니다.
-4. `start_server.bat` 실행 → http://127.0.0.1:8765/ (학습 과정 페이지: http://127.0.0.1:8765/train)
+4. `start_server.bat` 실행 → http://127.0.0.1:8765/
+
+## 페이지
+
+세 페이지 모두 위쪽 메뉴(뷰어 / 다운로드 / 학습 과정)로 옮겨 다니고, 고른 화면 언어는 페이지를 옮겨도 유지됩니다.
+
+| 주소 | 내용 |
+|---|---|
+| `/` 뷰어 | 글자 조회, 손글씨·사진 인식, 갑골문→초서 8단계 변천 |
+| `/download` 다운로드 | EVOBC·초서 데이터셋 다운로드, Hugging Face 토큰, 수집 현황·데이터셋 표, 진행 로그, 폴더 다시 스캔 |
+| `/train` 학습 과정 | Kaggle 학습 상태·실시간 로그·학습 곡선·시대별 정확도·시험 이미지 예측 |
 
 > 주의: 코드에 `E:\Hanjaproject\...` 경로가 직접 적혀 있습니다 (`evobc_web.py`, `download_evobc.py`, `start_server.bat`, `train/*.py`). 다른 위치에서 쓰려면 이 경로들을 고쳐야 합니다.
 

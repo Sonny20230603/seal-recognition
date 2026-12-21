@@ -19,6 +19,12 @@ const T = {
   lang_label: ["언어", "Language", "言語", "語言", "语言"],
 
   // 메인 페이지
+  app_name: ["한자 자형 변천 뷰어", "Chinese Character Evolution Viewer", "漢字字形変遷ビューア", "漢字字形演變檢視器", "汉字字形演变查看器"],
+  nav_viewer: ["뷰어", "Viewer", "ビューア", "檢視器", "查看器"],
+  nav_download: ["다운로드", "Downloads", "ダウンロード", "下載", "下载"],
+  nav_train: ["학습 과정", "Training", "学習", "訓練", "训练"],
+  h1_viewer: ["한자 자형 변천 뷰어", "Chinese Character Evolution Viewer", "漢字字形変遷ビューア", "漢字字形演變檢視器", "汉字字形演变查看器"],
+  h1_download: ["데이터 다운로드 · 수집 현황", "Dataset downloads · collection status", "データのダウンロード・収集状況", "資料下載・收集狀況", "数据下载・收集状况"],
   doc_title: ["EVOBC & 초서체 다운로더 · 자형 변천 뷰어", "EVOBC & Cursive Downloader · Character Evolution Viewer", "EVOBC & 草書ダウンローダー · 字形変遷ビューア", "EVOBC & 草書下載器 · 字形演變檢視器", "EVOBC & 草书下载器 · 字形演变查看器"],
   h1: ["EVOBC & 초서체 다운로더 · 한자 자형 변천 뷰어", "EVOBC & Cursive Downloader · Chinese Character Evolution Viewer", "EVOBC & 草書ダウンローダー · 漢字字形変遷ビューア", "EVOBC & 草書下載器 · 漢字字形演變檢視器", "EVOBC & 草书下载器 · 汉字字形演变查看器"],
   sub_cursive: ["초서/행서:", "Cursive/Running:", "草書/行書:", "草書/行書:", "草书/行书:"],
@@ -46,7 +52,7 @@ const T = {
   btn_draw: ["손글씨 · 사진으로 찾기", "Find by handwriting · photo", "手書き・写真で探す", "用手寫・照片查找", "用手写・照片查找"],
   btn_train: ["학습 과정 보기", "View training", "学習の過程を見る", "查看訓練過程", "查看训练过程"],
   index_badge: ["색인된 글자: {n}자", "Indexed characters: {n}", "索引済みの文字: {n}字", "已索引字數:{n} 字", "已索引字数:{n} 字"],
-  draw_hint: ["마우스 · 터치패드 · 터치모니터로 한자 쓰기", "Write a character with mouse · touchpad · touchscreen", "マウス・タッチパッド・タッチ画面で漢字を書く", "用滑鼠・觸控板・觸控螢幕書寫漢字", "用鼠标・触控板・触摸屏书写汉字"],
+  draw_hint: ["마우스 · 터치모니터로 한자 쓰기", "Write a character with mouse · touchscreen", "マウス・タッチ画面で漢字を書く", "用滑鼠・觸控螢幕書寫漢字", "用鼠标・触摸屏书写汉字"],
   btn_recog: ["인식해서 조회", "Recognize & look up", "認識して表示", "辨識並查詢", "识别并查询"],
   btn_undo: ["되돌리기", "Undo", "元に戻す", "復原", "撤销"],
   btn_clear: ["지우기", "Clear", "消去", "清除", "清除"],
@@ -259,4 +265,20 @@ function buildLangSelect(onChange) {
   sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
   sel.value = getLang();
   sel.onchange = () => { localStorage.setItem("uiLang", sel.value); applyI18n(); if (onChange) onChange(); };
+}
+
+// 세 페이지 공통 상단 메뉴 (뷰어 / 다운로드 / 학습 과정 + 언어 선택)
+function buildNav(current, onLangChange) {
+  const nav = document.getElementById("navbar");
+  if (!nav) return;
+  const items = [["viewer", "/", "nav_viewer"], ["download", "/download", "nav_download"], ["train", "/train", "nav_train"]];
+  nav.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 0 14px; margin-bottom:14px; border-bottom:1px solid #2a2f3a;">
+    <span data-i18n="app_name" style="font-weight:700; color:#e8e8e8; margin-right:12px;"></span>
+    ${items.map(([k, href, key]) => `<a href="${href}" data-i18n="${key}" style="text-decoration:none; padding:7px 14px; border-radius:8px; font-size:13px; font-weight:600; ${k === current ? "background:#4fc3f7; color:#0f1115;" : "background:#252a34; color:#e8e8e8;"}"></a>`).join("")}
+    <label style="margin-left:auto; font-size:13px; color:#a0a0a0;"><span data-i18n="lang_label"></span> <select id="langSelect"></select></label>
+  </div>`;
+  const titleKey = { viewer: "app_name", download: "nav_download", train: "nav_train" }[current];
+  const setTitle = () => { document.title = current === "viewer" ? t("app_name") : t(titleKey) + " · " + t("app_name"); };
+  buildLangSelect(() => { setTitle(); if (onLangChange) onLangChange(); });
+  setTitle();
 }

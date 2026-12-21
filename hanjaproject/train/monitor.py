@@ -111,7 +111,7 @@ def status_json():
     return d
 
 
-PAGE = r"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title data-i18n="tr_title">학습 과정</title><script src="/i18n.js"></script>
+PAGE = r"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Training</title><script src="/i18n.js"></script>
 <style>
 body{background:#121212;color:#e8e8e8;font-family:'Malgun Gothic',sans-serif;margin:0;padding:20px 28px;max-width:1200px}
 a{color:#4fc3f7}h1{font-size:22px}h2{font-size:17px;margin-top:28px;border-bottom:1px solid #2e2e2e;padding-bottom:6px}
@@ -123,8 +123,8 @@ img.pix{image-rendering:pixelated;border:1px solid #2e2e2e;max-width:100%}
 .legend span{margin-right:14px;font-size:13px}.ok{color:#81c784}.ng{color:#e57373}
 .samp{display:inline-block;width:120px;margin:4px;font-size:13px}
 </style></head><body>
-<div style="display:flex;justify-content:space-between;align-items:center"><h1 data-i18n="tr_h1">한자 인식 모델 학습 과정</h1><label class="muted"><span data-i18n="lang_label">언어</span> <select id="langSelect"></select></label></div>
-<div class="muted"><a href="/" data-i18n="tr_back">← 뷰어로 돌아가기</a> · <span data-i18n="tr_poll"></span></div>
+<div id="navbar"></div><h1 data-i18n="tr_h1">한자 인식 모델 학습 과정</h1>
+<div class="muted"><span data-i18n="tr_poll"></span></div>
 
 <h2 data-i18n="tr_s1"></h2>
 <div class="card"><span class="badge" id="status">...</span> <span class="muted" id="checked"></span>
@@ -200,7 +200,7 @@ function render(d){
     document.getElementById("result").innerHTML=h;
   }
 }
-buildLangSelect(()=>{ if(lastD) render(lastD); });
+buildNav('train', ()=>{ if(lastD) render(lastD); });
 applyI18n();
 tick(); setInterval(tick,15000);
 </script></body></html>"""
