@@ -1,0 +1,16 @@
+# 데이터셋·가상환경·대용량 결과물은 저장소에 넣지 않음
+EVOBC/
+CURSIVE/
+.venv/
+__pycache__/
+kaggle_upload/
+models/model.pt
+models/model.onnx
+models/*.log
+train/manifest.json
+train/export.log
+*.bak*
+.kaggle/
+access_token*
+kaggle.json
+models/index_cache.json

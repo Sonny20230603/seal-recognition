@@ -1,0 +1,13 @@
+{
+  "id": "sonnyson2021/hanja-evolution-cnn",
+  "title": "Hanja Evolution CNN",
+  "code_file": "train_hanja.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["sonnyson2021/hanja-evolution-64"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

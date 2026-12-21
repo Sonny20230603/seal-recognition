@@ -1,0 +1,58 @@
+{
+ "OBC": {
+  "n": 300,
+  "old_top1": 0.0,
+  "old_top5": 0.3,
+  "new_top1": 88.0,
+  "new_top5": 97.7
+ },
+ "BI": {
+  "n": 300,
+  "old_top1": 0.7,
+  "old_top5": 0.7,
+  "new_top1": 85.3,
+  "new_top5": 97.3
+ },
+ "SAC": {
+  "n": 300,
+  "old_top1": 0.0,
+  "old_top5": 0.0,
+  "new_top1": 89.3,
+  "new_top5": 95.3
+ },
+ "WSC": {
+  "n": 300,
+  "old_top1": 1.0,
+  "old_top5": 1.7,
+  "new_top1": 89.3,
+  "new_top5": 95.7
+ },
+ "SS": {
+  "n": 300,
+  "old_top1": 0.0,
+  "old_top5": 2.0,
+  "new_top1": 96.3,
+  "new_top5": 99.7
+ },
+ "CS": {
+  "n": 300,
+  "old_top1": 2.7,
+  "old_top5": 5.0,
+  "new_top1": 48.3,
+  "new_top5": 100.0
+ },
+ "RUNNING": {
+  "n": 258,
+  "old_top1": 1.9,
+  "old_top5": 3.9,
+  "new_top1": 44.2,
+  "new_top5": 70.9
+ },
+ "CURSIVE": {
+  "n": 300,
+  "old_top1": 0.3,
+  "old_top5": 0.3,
+  "new_top1": 95.3,
+  "new_top5": 98.0
+ }
+}

@@ -1,0 +1,12 @@
+# 뷰어/인식 서버 (Python 3.12+)
+numpy>=2.0
+opencv-python>=4.9
+pillow>=10.0
+onnxruntime>=1.18
+rapidocr-onnxruntime>=1.2
+huggingface_hub>=0.20   # 데이터셋 다운로드할 때만
+
+# 선택: model.onnx 대신 model.pt를 쓸 때, 데이터 내보내기·증강 그림 만들 때
+# torch, torchvision (CPU 빌드: --index-url https://download.pytorch.org/whl/cpu)
+# 선택: Kaggle로 다시 학습할 때
+# kaggle>=2.0
