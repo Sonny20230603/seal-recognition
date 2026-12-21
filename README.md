@@ -88,3 +88,98 @@ python server/app.py          # 브라우저에서 http://127.0.0.1:8000
 - 이미지 끌어다 놓기, 파일 선택, Ctrl+V 붙여넣기, 손글씨 패드를 지원해요.
 - "시험용 글자 무작위"는 학습에 쓰지 않은 500자 중 하나를 골라 정답과 함께 보여줘요(xiaoxue_bulk 폴더 필요).
 - 후보 그림은 로컬의 xiaoxue_bulk·xiaoxue_bulk2 폴더(저장소에는 없음)에서 가져와요.
+
+---
+
+# English
+
+# Small seal script recognition: pilot
+
+The whole 崇羲篆體 font (Chong Xi Small Seal, Academia Sinica, CC BY-ND 3.0 TW) is rendered as reference images. An input image is compared against them with OpenCV, without training, and the top-K candidate characters are returned.
+
+> This repository also contains [`hanjaproject/`](hanjaproject/), a viewer that recognizes a character and shows its evolution from oracle-bone script to cursive script. See its README.
+
+## Font check (step 1)
+- 11,608 glyphs and 11,608 cmap entries, of which 11,604 are Chinese characters
+- 0 characters in the Private Use Area: every glyph maps to standard Unicode, so the PUA problem raised in the planning document does not occur
+- The font file is used unmodified (BY-ND forbids distributing modified glyph shapes; rendering images for private experiments is fine)
+
+## Usage
+```
+pip install fonttools brotli opencv-python-headless pillow numpy
+python seal_match.py build --font chongxi_seal.otf --out index.npz   # about 25 seconds
+python seal_match.py query --index index.npz my_photo.png --k 10
+python evaluate.py index.npz chongxi_seal.otf YiShanBeiZhuanTi.ttf
+```
+
+## Results (93 common characters)
+| Test | Top-1 | Top-5 | Top-10 |
+|---|---|---|---|
+| A0 same font, clean | 100% | 100% | 100% |
+| A1 same font + seal-style damage (stroke width, rotation, noise, blur, inversion, border) | 100% | 100% | 100% |
+| B a different seal font (嶧山碑篆體), 74 characters | 36.5% | 55.4% | 62.2% |
+| B' same, candidates narrowed to 2,487 common characters, HOG only | 47% | 69% | 72% |
+
+Interpretation: the "only matches its own seal font" illusion warned about in the planning document is confirmed. With the same glyph shapes, matching is nearly perfect even under heavy damage. With seal forms from another source (for example whether 日 is tall or wide, or the stroke shape of 大), accuracy drops to about half.
+
+## Round 2: 10 real small seal characters from 《小學堂》 (2026-12-20)
+- Downloaded the small seal images in the 「說文」 column of the 《小學堂》 character evolution page. The site draws these with its 「北師大說文小篆」 font (`/ImageText2/ShowImage.ashx`). Characters: 日月山水木人馬魚鳥門 → `xiaoxue_10/`
+- Comparison image: `xiaoxue_vs_chongxi.png` (top: 小學堂, bottom: 崇羲篆體). The structure is almost the same, but 崇羲篆體 is taller with thinner strokes.
+- Based on this, normalization now **stretches each glyph to a square aspect ratio (STRETCH)**.
+
+| 10 characters | Top-1 | Top-5 | Top-10 |
+|---|---|---|---|
+| Keep aspect ratio (before) | 4/10 | 6/10 | 6/10 |
+| Stretch to square (current default) | 5/10 | 8/10 | 8/10 |
+
+The same change raised the 嶧山碑篆 test (B) from 36.5% to 51.4% top-1 and from 62% to 77% top-10. The clean same-font test is still 100%.
+Still missed: 月 (its hooked top is read as the 匋/勹 family) and 水 (different stroke gaps, read as 沝 or 㲻).
+
+```
+python eval_folder.py index.npz xiaoxue_10/
+```
+
+## Next step candidates
+1. Normalize stroke width (skeletonization) to reduce failures like 月 and 水
+2. An option to narrow candidates to common characters
+3. If still not enough, embeddings (DINO etc.) followed by augmented contrastive learning
+
+## Round 3: all 2,487 common characters from 《小學堂》 (2026-12-20)
+- Downloaded slowly, 1 to 2 images per second, through a browser on the local PC → `xiaoxue_bulk/` (96 px, black and white)
+- For characters not in 《說文》 the site falls back to a regular typeface, so 404 characters that clearly look more like the regular typeface were excluded (`run_bulk.py`)
+- 2,083 test characters against all 11,604 崇羲篆體 candidates: **Top-1 55.2%, Top-5 74.6%, Top-10 80.0%**
+- Per-character results: `bulk_result.json`; web view: `web/`
+- Note: the exclusion is automatic, so a few characters may have been wrongly dropped or kept.
+
+## Round 4: deep learning (CNN) (2026-12-20)
+- Training data: 崇羲篆體 11,604 + 嶧山碑篆體 2,487 + 開元小篆 8,936 characters (SIL OFL 1.1, github.com/frankslin/kaiyuan-small-seal-font, unpublished working SVGs)
+- Augmentation: shift, rotation, shear, scale, elastic distortion, thicker/thinner strokes, partial erasure, blur, noise
+- Model: a small CNN (4 convolution stages) with a cosine classifier (CosFace), 30 epochs on CPU in about 65 minutes → `cnn/model.pt`
+- Test: 2,083 《小學堂》 characters (never used in training)
+
+| Method | Top-1 | Top-5 | Top-10 |
+|---|---|---|---|
+| Shape comparison (OpenCV) | 55.2% | 74.6% | 80.0% |
+| CNN | **90.1%** | 93.2% | 93.6% |
+
+- Characters present in 開元小篆 (1,544): 97.1%; characters absent from it (539): 69.9%. Having one more source for a character is decisive.
+- The absent group includes modern characters not in 《說文》 (啡, 嘛 etc.) that slipped through the exclusion filter, so its score may be understated.
+- Reproduce: `python cnn/prepare_data.py ...` → `MAX_SEC=400 python cnn/train.py train_data.npz model.pt 30` (resumes if interrupted) → `python cnn/predict.py ...`
+
+## Round 5: second training run with all 《小學堂》 small seal forms (2026-12-21)
+- Downloaded the remaining 9,645 characters listed in 《說文》 (38 MB), 12,132 images in total. 1,518 images drawn in a regular typeface were excluded automatically.
+- Training: the 崇羲, 嶧山 and 開元 fonts + 10,114 《小學堂》 images. 500 common characters were held out for testing only.
+- 13,824 candidates (including 說文 variant forms): Top-1 86.0%, Top-5 95.2%, Top-10 96.2%
+- With the same candidates as round 4 (崇羲, 11,604 characters): round 5 Top-1 89.8% / Top-5 95.6% / Top-10 96.4%, round 4 88.4% / 92.4% / 93.2%
+- Most top-1 misses gave first place to a variant with the same small seal form (俱→倶, 卉→芔, 友→㕛, 暴→㬥, 霍→靃).
+- Model: cnn/round2/model.pt; per-character results: cnn/round2/cnn2_result.json; training log: cnn/round2/train.log
+
+## Local recognition server
+A web page that recognizes an uploaded or handwritten character with the round 5 CNN model, showing the processing steps and the top 10 candidates.
+```
+pip install -r requirements.txt
+python server/app.py          # open http://127.0.0.1:8000 in a browser
+```
+- Supports drag and drop, file selection, Ctrl+V paste and a handwriting pad.
+- "Random test character" picks one of the 500 held-out characters and shows it with its answer (needs the xiaoxue_bulk folder).
+- Candidate images come from the local xiaoxue_bulk and xiaoxue_bulk2 folders, which are not in the repository.
