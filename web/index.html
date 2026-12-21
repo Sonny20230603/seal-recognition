@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전서체 인식 과정</title>
+<meta name="claude:search" content="소전(전서체) 글자 이미지를 읽어 들여 이진화, 잡티 제거, 정규화를 거친 뒤 崇羲篆體 폰트 11,604자와 비교해 후보 한자를 고르는 과정을 단계별로 보여 주는 페이지입니다. 위쪽에서 글자를 고르면 읽은 글자와 매칭한 후보 10개, 점수, 정답 순위가 나오고, 아래에서 상용권 약 2,000자 전체에 대해 딥러닝(CNN)과 모양 비교 방식의 정답률과 글자별 결과를 비교해 볼 수 있습니다. 먹색과 인주 빨강을 쓴 화선지 느낌의 화면입니다. 한자 OCR, 고문자 인식 데모라고도 할 수 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f3ea,#16130f);--card:light-dark(#fffdf8,#221e19);--ink:light-dark(#1b1814,#efe8dc);--mute:light-dark(#6d655a,#a99f90);--line:light-dark(#e3dccd,#3a342c);--red:light-dark(#c8102e,#ff5a5f);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:900 clamp(32px,5vw,48px)/1.05 "Noto Serif KR",serif;margin:0 0 10px}
+h2{font:600 22px/1.2 "Noto Serif KR",serif;margin:0 0 14px}
+p{margin:0;max-width:70ch}
+.lead{color:var(--mute)}
+#pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+#pick button{font:600 22px/1 "Noto Serif KR",serif;width:56px;height:56px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;position:relative}
+#pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#pick button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#pick button i{position:absolute;right:4px;top:3px;font:600 11px/1 "Noto Sans KR",sans-serif;font-style:normal;color:var(--mute)}
+#pick button i.hit{color:var(--ok)}#pick button i.miss{color:var(--red)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.step img{width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#fff;image-rendering:auto}
+.step.px img{image-rendering:pixelated}
+.step b{display:block;margin-top:10px;font-weight:600}
+.step span{display:block;font-size:14px;color:var(--mute);line-height:1.45}
+.verdict{display:flex;align-items:center;gap:18px;margin:26px 0 18px;flex-wrap:wrap}
+.verdict .big{font:900 clamp(56px,9vw,96px)/1 "Noto Serif KR",serif}
+.verdict .tag{font-weight:600;font-size:18px}
+.verdict .tag.hit{color:var(--ok)}.verdict .tag.miss{color:var(--red)}
+.cands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cand{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.cand.right{border:2px solid var(--red)}
+.cand img{width:100%;aspect-ratio:1;display:block;background:#fff;border-radius:6px}
+.cand .c{font:600 24px/1.2 "Noto Serif KR",serif;margin-top:6px}
+.cand .r{font-size:13px;color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar div{height:100%;background:var(--ink)}
+.cand.right .bar div{background:var(--red)}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.foot p{margin-bottom:6px}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:6px 0 22px}
+.big3 div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.big3 b{display:block;font:900 clamp(34px,6vw,56px)/1 "Noto Serif KR",serif}
+.big3 b.acc{color:var(--red)}
+.big3 span{color:var(--mute);font-size:14px}
+.dist{display:grid;gap:8px;margin:0 0 24px}
+.dist .row{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.dist .track{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.dist .track div{height:100%;background:var(--ink)}
+.dist .row:last-child .track div{background:var(--red)}
+.find{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.find input{font:600 22px "Noto Serif KR",serif;width:5em;height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.find input:focus-visible{outline:3px solid var(--red)}
+.find button{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.tile{width:96px;height:96px;background-repeat:no-repeat;border-radius:6px;background-color:#fff;flex:none}
+.res{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px}
+.res .lbl{font-size:14px;color:var(--mute);text-align:center;margin-top:4px}
+.tops{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tops span{font:600 22px/1 "Noto Serif KR",serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.tops span.right{border:2px solid var(--red);color:var(--red)}
+.tops small{display:block;font:400 12px "Noto Sans KR",sans-serif;color:var(--mute);margin-top:4px;text-align:center}
+.misslist{font:600 20px/1.7 "Noto Serif KR",serif;word-break:break-all;letter-spacing:2px}
+.misslist button{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;padding:0 1px}
+.misslist button:hover{color:var(--red)}
+@media(max-width:720px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.cands{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>전서체 인식 과정</h1>
+<p class="lead">《小學堂》 「說文」 칸의 소전을 읽어서, 崇羲篆體 폰트 11,604자 중 가장 닮은 글자를 학습 없이 OpenCV로 찾았습니다. 아래 10자는 단계별로, 그 아래에는 상용권 2,083자 전체 결과(딥러닝 CNN 포함)가 있어요.</p>
+<div id="pick" role="group" aria-label="시험 글자 고르기"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>1. 읽은 글자를 다듬는 과정</h2>
+<div class="steps" id="steps"></div>
+
+<div class="verdict" id="verdict"></div>
+<h2>2. 매칭한 글자 (상위 10개)</h2>
+<p class="lead" style="margin-bottom:14px">점수는 획 방향 분포(HOG) 70%와 획 위치 거리(Chamfer) 30%를 섞은 값입니다. 빨간 테두리가 정답이에요.</p>
+<div class="cands" id="cands"></div>
+</div></section>
+
+<section class="band" id="all" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>3. 상용권 2,487자 전체 시험: 딥러닝(CNN) 대 모양 비교(OpenCV)</h2>
+<p class="lead" style="margin-bottom:14px" id="allLead">불러오는 중…</p>
+<div class="big3" id="big3"></div>
+<p class="lead" style="margin:-8px 0 18px" id="cnnNote">CNN은 崇羲篆體·嶧山碑篆體·開元小篆 세 출처에 인장식 훼손을 섞어 학습했고, 《小學堂》 이미지는 학습에 전혀 쓰지 않았어요. 開元小篆에 있는 글자 1,544자는 97.1%, 없는 글자 539자는 69.9%를 맞혔어요.</p>
+<div class="dist" id="dist"></div>
+<h2>글자 찾아보기</h2>
+<div class="find"><input id="q" maxlength="2" value="水" aria-label="찾을 한자"><button type="button" id="qbtn">보기</button><button type="button" id="qrand">아무 글자</button></div>
+<div id="qres"></div>
+<h2 style="margin-top:24px">CNN이 1위로 못 맞힌 글자</h2>
+<p class="lead" style="margin-bottom:8px">누르면 위에서 바로 볼 수 있어요.</p>
+<div class="misslist" id="miss"></div>
+</div></section>
+<section class="band foot"><div class="wrap">
+<p id="sum"></p>
+<p>입력: 《小學堂》 字形演變 「說文」 소전 이미지(사이트가 北師大說文小篆 폰트로 그린 그림). 비교 기준: 崇羲篆體 © Academia Sinica, CC BY-ND 3.0 TW, 원본 폰트를 그대로 렌더링. CNN 학습에는 嶧山碑篆體와 開元小篆(SIL OFL 1.1, 미발행 작업본)도 썼어요.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=[],cur=0;
+const stepsDef=[
+ ['orig','읽은 이미지','《小學堂》에서 받은 원본 그대로.',''],
+ ['bin','이진화 + 잡티 제거','먹/종이를 Otsu로 나누고, 작은 점과 인장 테두리를 지웁니다.',''],
+ ['norm','정규화 64×64','글자 외곽에 맞춰 자르고 정사각으로 늘려 출처마다 다른 비율을 맞춥니다.','px'],
+ ['truth','정답 (崇羲篆體)','같은 글자를 기준 폰트로 같은 과정을 거쳐 만든 이미지.','px']
+];
+function show(i){
+ cur=i;const d=data[i];
+ for(const b of $('pick').children)b.setAttribute('aria-pressed',b.dataset.i==i);
+ $('steps').innerHTML=stepsDef.map(([k,t,s,c])=>`<div class="step ${c}"><img src="${esc(d[k])}" alt="${esc(t)}"><b>${esc(t)}</b><span>${esc(s)}</span></div>`).join('');
+ const top=d.cands[0];
+ const hit=d.rank===1;
+ $('verdict').innerHTML=`<div class="big">${esc(d.ch)}</div><div><div class="lead">정답</div><div class="tag ${hit?'hit':'miss'}">${d.rank?(hit?'1위로 맞힘':`${d.rank}위 (1위는 ${esc(top.ch)})`):`10위 안에 없음 (1위는 ${esc(top.ch)})`}</div></div>`;
+ const max=top.s,min=d.cands[d.cands.length-1].s;
+ $('cands').innerHTML=d.cands.map((c,j)=>`<div class="cand ${c.ch===d.ch?'right':''}"><img src="${esc(c.img)}" alt="${esc(c.ch)}"><div class="c">${esc(c.ch)}</div><div class="r">${j+1}위 · ${c.s.toFixed(3)}</div><div class="bar"><div style="width:${(20+80*(c.s-min)/((max-min)||1)).toFixed(0)}%"></div></div></div>`).join('');
+}
+fetch('data.json').then(r=>r.json()).then(j=>{
+ data=j;
+ $('pick').innerHTML=data.map((d,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(d.ch)}<i class="${d.rank===1?'hit':d.rank&&d.rank<=5?'':'miss'}">${d.rank?d.rank+'위':'×'}</i></button>`).join('');
+ const n=data.length,t1=data.filter(d=>d.rank===1).length,t5=data.filter(d=>d.rank&&d.rank<=5).length;
+ $('sum').textContent=`이번 10자 결과: 1위 정답 ${t1}/${n}, 5위 안 ${t5}/${n}.`;
+ show(0);
+}).catch(()=>{$('steps').textContent='데이터를 불러오지 못했어요.'});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!data.length)return;if(e.key==='ArrowRight')show((cur+1)%data.length);if(e.key==='ArrowLeft')show((cur-1+data.length)%data.length)});
+let B=null,BI={};
+const tile=(atlas,i)=>{const c=B.cols,t=B.tile,sc=96/t;return `<div class="tile" style="background-image:url(${atlas});background-size:${c*t*sc}px auto;background-position:-${(i%c)*96}px -${Math.floor(i/c)*96}px"></div>`};
+function look(ch){
+ const i=BI[ch];
+ if(i===undefined){$('qres').innerHTML=`<p class="lead">${esc(ch)}은(는) 이번 2,487자 목록에 없어요.</p>`;return}
+ const [c,fb,rk,tops,sc,rk2,tops2,sc2]=B.rows[i];
+ const say=r=>r===1?'1위로 맞힘':r?`${r}위로 찾음`:'10위 안에 없음';
+ const list=(tp,ss)=>`<div class="tops">${[...tp].map((t,j)=>`<span class="${t===c?'right':''}">${esc(t)}<small>${j+1}위 ${ss[j].toFixed(2)}</small></span>`).join('')}</div>`;
+ const body=fb?`<div class="tag miss">《說文》에 없어 사이트가 일반 서체로 그려 준 글자라 시험에서 뺐어요.</div>${list(tops,sc)}`:
+  `<div class="tag ${rk2===1?'hit':'miss'}">CNN: ${say(rk2)}</div>${list(tops2,sc2)}<div class="tag ${rk===1?'hit':'miss'}" style="margin-top:12px">모양 비교(OpenCV): ${say(rk)}</div>${list(tops,sc)}`;
+ $('qres').innerHTML=`<div class="res"><div>${tile('atlas_q.png',i)}<div class="lbl">읽은 글자(정규화)</div></div><div>${tile('atlas_ref.png',i)}<div class="lbl">정답 ${esc(c)} (崇羲篆體)</div></div><div style="flex:1 1 260px">${body}</div></div>`;
+}
+fetch('bulk.json').then(r=>r.json()).then(j=>{
+ B=j;B.rows.forEach((r,i)=>BI[r[0]]=i);
+ const t=B.rows.filter(r=>!r[1]),n=t.length,ex=B.rows.length-n;
+ const k=m=>t.filter(r=>r[2]&&r[2]<=m).length;
+ $('allLead').textContent=`《小學堂》에서 ${B.rows.length.toLocaleString()}자를 받았고, 《說文》에 없어 일반 서체로 나온 ${ex}자를 빼고 ${n.toLocaleString()}자로 쟀어요. 후보는 崇羲篆體 전체 11,604자입니다.`;
+ const kc=m=>t.filter(r=>r[5]&&r[5]<=m).length;
+ $('big3').innerHTML=[[1,'1위로 맞힘'],[5,'5위 안'],[10,'10위 안']].map(([m,l],i)=>`<div><b class="${i?'':'acc'}">${(100*kc(m)/n).toFixed(1)}%</b><span>CNN ${l} · ${kc(m).toLocaleString()}자<br>모양 비교(OpenCV) ${(100*k(m)/n).toFixed(1)}%</span></div>`).join('');
+ const seg=[['1위',kc(1)],['2~5위',kc(5)-kc(1)],['6~10위',kc(10)-kc(5)],['10위 밖',n-kc(10)]];
+ $('dist').innerHTML=seg.map(([l,v])=>`<div class="row"><span>${l}</span><div class="track"><div style="width:${(100*v/n).toFixed(1)}%"></div></div><span>${v.toLocaleString()}자</span></div>`).join('');
+ $('miss').innerHTML=t.filter(r=>r[5]!==1).map(r=>`<button type="button" data-c="${esc(r[0])}">${esc(r[0])}</button>`).join('');
+ look($('q').value.trim()||'水');
+}).catch(()=>{$('allLead').textContent='전체 결과를 불러오지 못했어요.'});
+$('qbtn').addEventListener('click',()=>{const v=[...$('q').value.trim()][0];if(v&&B)look(v)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('qbtn').click()});
+$('qrand').addEventListener('click',()=>{if(!B)return;const r=B.rows[Math.floor(Math.random()*B.rows.length)][0];$('q').value=r;look(r)});
+$('miss').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.dataset.c;look(b.dataset.c);$('q').scrollIntoView({block:'center'})}});
+}
+</script>
+</body>
+</html>
