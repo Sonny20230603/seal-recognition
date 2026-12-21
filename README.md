@@ -78,3 +78,13 @@ python eval_folder.py index.npz xiaoxue_10/
 - 1차와 같은 후보(崇羲 11,604자)로 맞추면: 2차 Top-1 89.8% / Top-5 95.6% / Top-10 96.4%, 1차 88.4% / 92.4% / 93.2%
 - 1위를 놓친 경우 대부분 소전 자형이 같은 이체자에 1위를 준 것(俱→倶, 卉→芔, 友→㕛, 暴→㬥, 霍→靃).
 - 모델: cnn/round2/model.pt, 글자별 결과: cnn/round2/cnn2_result.json, 학습 로그: cnn/round2/train.log
+
+## 로컬 인식 서버
+이미지를 올리거나 직접 써서 2차 CNN 모델로 인식하고, 처리 과정과 후보 10자를 보여주는 웹 화면.
+```
+pip install -r requirements.txt
+python server/app.py          # 브라우저에서 http://127.0.0.1:8000
+```
+- 이미지 끌어다 놓기, 파일 선택, Ctrl+V 붙여넣기, 손글씨 패드를 지원해요.
+- "시험용 글자 무작위"는 학습에 쓰지 않은 500자 중 하나를 골라 정답과 함께 보여줘요(xiaoxue_bulk 폴더 필요).
+- 후보 그림은 로컬의 xiaoxue_bulk·xiaoxue_bulk2 폴더(저장소에는 없음)에서 가져와요.

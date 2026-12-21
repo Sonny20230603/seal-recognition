@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전서체 인식 (로컬)</title>
+<style>
+  :root { --ink:#1d1b18; --muted:#6b665e; --line:#e4dfd6; --bg:#faf8f4; --card:#fff; --accent:#a3341f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 28px 8px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0; color:var(--muted); font-size:14px; }
+  main { padding:12px 28px 40px; display:grid; gap:20px; grid-template-columns: 340px 1fr; align-items:start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { font-size:15px; margin:0 0 12px; }
+  #drop { border:2px dashed var(--line); border-radius:10px; padding:28px 12px; text-align:center; color:var(--muted); cursor:pointer; font-size:14px; }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  .btns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  button { font:inherit; font-size:14px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  canvas { width:100%; aspect-ratio:1; border:1px solid var(--line); border-radius:8px; touch-action:none; background:#fff; margin-top:12px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  .steps { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .step img { width:100%; aspect-ratio:1; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:#fff; image-rendering:pixelated; }
+  .step div { font-size:12px; color:var(--muted); margin-top:4px; text-align:center; }
+  .top { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; }
+  .cand { border:1px solid var(--line); border-radius:10px; padding:8px; text-align:center; position:relative; }
+  .cand.hit { border:2px solid var(--accent); }
+  .cand .rank { position:absolute; top:6px; left:8px; font-size:11px; color:var(--muted); }
+  .cand img, .cand .noimg { width:100%; aspect-ratio:1; object-fit:contain; display:block; }
+  .cand .noimg { display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; background:#f4f1ea; border-radius:6px; }
+  .cand .ch { font-size:26px; margin-top:4px; }
+  .bar { height:4px; background:#eee9df; border-radius:2px; margin-top:4px; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:2px; }
+  .score { font-size:11px; color:var(--muted); }
+  #answer { font-size:14px; margin-bottom:10px; }
+  #status { font-size:13px; color:var(--muted); min-height:18px; }
+  .empty { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>전서체(소전) 인식</h1>
+  <p>소전 이미지를 넣으면 전처리 과정과 CNN이 고른 후보 10자를 보여줍니다. 이 PC에서만 돌아가요.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>이미지 넣기</h2>
+    <div id="drop">여기로 끌어다 놓거나 눌러서 파일 선택<br>(Ctrl+V로 붙여넣기도 돼요)</div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="btns">
+      <button id="sample">시험용 글자 무작위</button>
+    </div>
+    <h2 style="margin-top:20px">직접 쓰기</h2>
+    <canvas id="pad" width="320" height="320"></canvas>
+    <div class="hint">마우스나 펜으로 소전을 써 보세요.</div>
+    <div class="btns">
+      <button class="primary" id="padGo">인식</button>
+      <button id="padClear">지우기</button>
+    </div>
+    <p id="status"></p>
+  </section>
+  <section style="display:grid; gap:20px">
+    <div class="card">
+      <h2>읽은 글자 (처리 과정)</h2>
+      <div id="steps" class="steps"><div class="empty">아직 넣은 이미지가 없어요.</div></div>
+    </div>
+    <div class="card">
+      <h2>매칭한 글자 (후보 10자)</h2>
+      <div id="answer"></div>
+      <div id="top" class="top"></div>
+      <div class="hint">후보 그림은 《小學堂》에서 받은 소전이에요. 받은 이미지가 없는 글자는 글자만 보여줘요.</div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const status = t => $("status").textContent = t;
+
+function show(r) {
+  if (r.error) { status(r.error); return; }
+  status("");
+  $("steps").innerHTML = r.steps.map(s => `<div class="step"><img src="${s.img}" alt=""><div>${s.name}</div></div>`).join("");
+  const max = Math.max(...r.top.map(t => t.score), 1e-6);
+  const rank = r.answer ? r.top.findIndex(t => t.ch === r.answer) + 1 : 0;
+  $("answer").innerHTML = r.answer
+    ? `정답 <b style="font-size:20px">${r.answer}</b> · ${rank ? rank + "위로 맞힘" : "10위 안에 없음"}`
+    : "";
+  $("top").innerHTML = r.top.map((t, i) => `
+    <div class="cand ${r.answer && t.ch === r.answer ? "hit" : ""}">
+      <span class="rank">${i + 1}</span>
+      ${t.ref ? `<img src="${t.ref}" alt="">` : `<div class="noimg">그림 없음</div>`}
+      <div class="ch">${t.ch}</div>
+      <div class="bar"><i style="width:${Math.max(0, t.score / max * 100)}%"></i></div>
+      <div class="score">${t.score.toFixed(3)}</div>
+    </div>`).join("");
+}
+
+async function send(blob) {
+  status("인식하는 중…");
+  try {
+    const r = await fetch("/api/recognize", { method: "POST", body: blob });
+    show(await r.json());
+  } catch (e) { status("서버에 연결할 수 없어요."); }
+}
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => e.target.files[0] && send(e.target.files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); const f = e.dataTransfer.files[0]; f && send(f); };
+document.addEventListener("paste", e => {
+  const it = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
+  if (it) send(it.getAsFile());
+});
+$("sample").onclick = async () => {
+  status("시험용 글자를 고르는 중…");
+  try { show(await (await fetch("/api/sample")).json()); } catch (e) { status("서버에 연결할 수 없어요."); }
+};
+
+// 손글씨 패드
+const pad = $("pad"), ctx = pad.getContext("2d");
+function clearPad() { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pad.width, pad.height); }
+clearPad();
+ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 10; ctx.strokeStyle = "#000";
+let drawing = false;
+const pos = e => { const b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * pad.width / b.width, (e.clientY - b.top) * pad.height / b.height]; };
+pad.onpointerdown = e => { drawing = true; pad.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); };
+pad.onpointermove = e => { if (!drawing) return; ctx.lineTo(...pos(e)); ctx.stroke(); };
+pad.onpointerup = () => drawing = false;
+$("padClear").onclick = clearPad;
+$("padGo").onclick = () => pad.toBlob(send, "image/png");
+</script>
+</body>
+</html>
