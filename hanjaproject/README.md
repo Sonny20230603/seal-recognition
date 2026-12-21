@@ -72,3 +72,82 @@
 - `train/monitor.py` — `/train` 학습 과정 페이지와 Kaggle 상태 확인
 - `train/i18n.js` — 5개 언어 번역
 - `kaggle_kernel/train_hanja.py` — Kaggle 학습 스크립트 (단계별 한국어 설명 로그)
+
+---
+
+# English
+
+# hanjaproject: Chinese Character Evolution Viewer
+
+A local web app that recognizes a Chinese character from handwriting or a photo, then shows in one row how its form changed: **oracle-bone → bronze → Spring and Autumn → Warring States → small seal → clerical → running → cursive**.
+Recognition uses a CNN (a small ResNet, 64x64 input, 8,079 characters) trained on a Kaggle GPU with the collected historical form data.
+The interface can be shown in Korean, English, Japanese, Traditional Chinese or Simplified Chinese.
+
+## Results
+
+On 24,579 validation images not used in training: **top-1 89.8%, top-5 97.2%** (choosing one of 8,079 characters).
+
+| Stage | Validation images | top-1 | top-5 | Old method top-1 (font shape matching) |
+|---|---:|---:|---:|---:|
+| Oracle-bone (OBC) | 3,061 | 90.7% | 97.6% | 0.0% |
+| Bronze (BI) | 3,115 | 85.1% | 97.1% | 0.7% |
+| Spring and Autumn (SAC) | 1,237 | 87.5% | 95.7% | 0.0% |
+| Warring States (WSC) | 5,616 | 89.0% | 96.0% | 1.0% |
+| Small seal (SS) | 1,464 | 96.6% | 99.7% | 0.0% |
+| Clerical (CS) | 804 | 49.8% | 100.0% | 2.7% |
+| Running (RUNNING) | 258 | 44.6% | 70.9% | 1.9% |
+| Cursive (CURSIVE) | 9,024 | 95.6% | 98.2% | 0.3% |
+
+- The old-method column was measured on 300 validation images per stage (`train/compare.py`, results in `models/compare.json`).
+- Low clerical top-1 is mostly a data duplication issue: simplified/traditional pairs such as 为/為 and 书/書 contain the same image. Running script is genuinely weak, with only 1,954 training images.
+- Per-epoch history is in `models/history.json`, final values in `models/metrics.json`.
+
+## Datasets (mostly non-commercial licenses; no commercial use)
+
+| Data | Link | License |
+|---|---|---|
+| EVOBC (oracle-bone to clerical) | https://huggingface.co/datasets/HaisuGuan/EVOBC | CC BY-NC-SA 4.0 |
+| HCSU (five major styles, incl. cursive) | https://huggingface.co/datasets/Tongji209/HCSU | CC BY-NC 4.0 (data) |
+| UniCalli | https://huggingface.co/datasets/TSXu/UniCalli_dataset | CC BY-NC-ND 4.0 |
+| CursiveChineseCalligraphyDataset | https://github.com/nccuviplab/CursiveChineseCalligraphyDataset | MIT |
+
+Dataset images and trained weights (`model.onnx` 61 MB, `model.pt`) are not included in the repository.
+
+## Running
+
+1. Create a Python virtual environment and run `pip install -r requirements.txt`
+2. Put the data in `E:\Hanjaproject\EVOBC` and `E:\Hanjaproject\CURSIVE` (it can also be downloaded from the Downloads page).
+3. Put the trained model `model.onnx` (or `model.pt`) and `labels.json` in `models\`. Without a model, the app falls back to the old font shape matching.
+4. Run `start_server.bat` → http://127.0.0.1:8765/
+
+## Pages
+
+All three pages share a top menu (Viewer / Downloads / Training), and the chosen interface language carries across pages.
+
+| Path | Contents |
+|---|---|
+| `/` Viewer | Character lookup, handwriting and photo recognition, 8-stage evolution from oracle-bone to cursive |
+| `/download` Downloads | EVOBC and cursive dataset downloads, Hugging Face token, collection status and dataset table, progress log, folder rescan |
+| `/train` Training | Kaggle training status, live log, learning curves, per-stage accuracy, predictions on test images |
+
+> Note: paths such as `E:\Hanjaproject\...` are hard-coded (`evobc_web.py`, `download_evobc.py`, `start_server.bat`, `train/*.py`). Change them to run from another location.
+
+## Retraining (Kaggle GPU)
+
+1. `python train/build_manifest.py`: scan the data folders and build a `{character: {stage: [images]}}` list
+2. `python train/export_dataset.py`: build `kaggle_upload/data.npz` (64x64 grayscale) + `labels.json` (at most 25 images per character and stage, 10% validation, plus modern font renderings)
+3. `kaggle datasets create -p kaggle_upload` (private), then `kaggle kernels push -p kaggle_kernel`
+   - Change `id` and `dataset_sources` in `kaggle_kernel/kernel-metadata.json` to your own Kaggle account.
+4. When it finishes, `kaggle kernels output <id> -p models`. If the `/train` page is running, it shows the status and log and downloads the output automatically when done.
+5. `python train/compare.py`: compare per-stage accuracy with the old method
+
+## Files
+
+- `evobc_web.py`: web server (viewer, handwriting and photo recognition API, `/train` page)
+- `evobc_viewer.py`: data folder indexing (`build_index`), the old Tk viewer
+- `download_evobc.py`: dataset download helper
+- `train/preprocess.py`: preprocessing shared by training and inference (white glyph, cropped to 64x64)
+- `train/recognizer.py`: CNN inference (onnxruntime first, torch as fallback)
+- `train/monitor.py`: `/train` training page and Kaggle status checks
+- `train/i18n.js`: translations for five languages
+- `kaggle_kernel/train_hanja.py`: Kaggle training script (logs each step with a Korean explanation)
