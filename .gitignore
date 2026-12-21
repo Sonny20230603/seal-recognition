@@ -9,3 +9,4 @@ _transfer/
 *.woff2
 *.ckpt
 __pycache__/
+.venv/
