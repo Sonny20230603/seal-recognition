@@ -4,6 +4,8 @@
 인식은 모아둔 옛 자형 데이터로 Kaggle GPU에서 학습한 CNN(작은 ResNet, 64x64 입력, 8,079자)으로 합니다.
 화면은 한국어 / English / 日本語 / 中文(繁體) / 中文(简体) 중에서 고를 수 있습니다.
 
+전체 보고서(영어, 서론~결론): [docs/REPORT.md](docs/REPORT.md)
+
 ## 결과
 
 학습에 쓰지 않은 검증 이미지 24,579장 기준: **top-1 89.8%, top-5 97.2%** (8,079자 중 하나를 고르는 문제)
@@ -78,6 +80,8 @@
 # English
 
 # hanjaproject: Chinese Character Evolution Viewer
+
+Full project report (introduction to conclusion): [docs/REPORT.md](docs/REPORT.md)
 
 A local web app that recognizes a Chinese character from handwriting or a photo, then shows in one row how its form changed: **oracle-bone → bronze → Spring and Autumn → Warring States → small seal → clerical → running → cursive**.
 Recognition uses a CNN (a small ResNet, 64x64 input, 8,079 characters) trained on a Kaggle GPU with the collected historical form data.
