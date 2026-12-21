@@ -792,7 +792,9 @@ HTML_PAGE = """<!DOCTYPE html>
         <div style="flex:1; min-width:260px;">
           <div style="font-size:13px; color:var(--muted); margin-bottom:6px;" data-i18n="photo_hint">또는 한자/탁본 사진 업로드</div>
           <div class="row">
-            <input id="photoInput" type="file" accept="image/*" onchange="recognizePhoto(event)" style="color:var(--text); font-size:13px;" />
+            <input id="photoInput" type="file" accept="image/*" onchange="recognizePhoto(event)" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden;" />
+            <label for="photoInput" class="btn-secondary" data-i18n="file_choose" style="cursor:pointer; padding:8px 12px; border-radius:8px; font-size:13px; display:inline-block;">파일 선택</label>
+            <span id="photoName" data-i18n="file_none" style="font-size:13px; color:var(--muted);">선택된 파일 없음</span>
           </div>
           <img id="photoPreview" class="upload-preview" style="margin-top:10px;" />
           <div id="matchResultBox" class="pills" style="margin-top:12px;">
@@ -1143,7 +1145,10 @@ HTML_PAGE = """<!DOCTYPE html>
 
     function recognizePhoto(event) {
       const file = event.target.files && event.target.files[0];
-      if (!file) return;
+      const nameEl = document.getElementById("photoName");
+      if (!file) { nameEl.dataset.i18n = "file_none"; nameEl.textContent = t("file_none"); return; }
+      delete nameEl.dataset.i18n;
+      nameEl.textContent = file.name;
       const reader = new FileReader();
       reader.onload = async () => {
         const prev = document.getElementById("photoPreview");

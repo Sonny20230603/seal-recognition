@@ -50,6 +50,8 @@ const T = {
   btn_recog: ["인식해서 조회", "Recognize & look up", "認識して表示", "辨識並查詢", "识别并查询"],
   btn_undo: ["되돌리기", "Undo", "元に戻す", "復原", "撤销"],
   btn_clear: ["지우기", "Clear", "消去", "清除", "清除"],
+  file_choose: ["파일 선택", "Choose file", "ファイルを選択", "選擇檔案", "选择文件"],
+  file_none: ["선택된 파일 없음", "No file chosen", "ファイルが選択されていません", "未選擇任何檔案", "未选择任何文件"],
   photo_hint: ["또는 한자/탁본 사진 업로드", "Or upload a photo of a character / rubbing", "または漢字・拓本の写真をアップロード", "或上傳漢字/拓本照片", "或上传汉字/拓本照片"],
   match_hint: ["글자를 쓰거나 사진을 올리면 학습한 모델이 후보를 고르고, 1순위 글자의 갑골문→초서 변천을 바로 보여줘요.", "Write a character or upload a photo: the trained model picks candidates and shows the top one's evolution from oracle-bone to cursive.", "文字を書くか写真を上げると、学習したモデルが候補を選び、第1候補の甲骨文→草書の変遷をすぐ表示します。", "書寫文字或上傳照片後,訓練好的模型會挑出候選字,並直接顯示第一名從甲骨文到草書的演變。", "书写文字或上传照片后,训练好的模型会挑出候选字,并直接显示第一名从甲骨文到草书的演变。"],
   links_loading: ["GitHub README에서 링크 탐색 중...", "Looking for links in the GitHub README...", "GitHub README からリンクを探しています...", "正在從 GitHub README 尋找連結...", "正在从 GitHub README 查找链接..."],
