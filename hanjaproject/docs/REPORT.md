@@ -41,7 +41,7 @@ Preprocessing ran locally. Each image was converted to grayscale, cropped to the
 
 ## 4. Results
 
-On 31,546 leak-free test images, the model reached 69.8% top-1 and 86.7% top-5 accuracy over 8,079 characters. On the 26,466 images of the earlier leak-free test set, it beat the model trained before the data was extended: 70.8% → 71.8% top-1 and 87.2% → 88.4% top-5, and it was better or equal on every stage.
+On 31,546 leak-free test images, the model reached 69.8% top-1 and 86.7% top-5 accuracy over 8,079 characters. On the 26,466 images of the earlier leak-free test set, it beat the model trained before the data was extended: 70.8% → 71.8% top-1 and 87.2% → 88.4% top-5, This overall gain is statistically clear (McNemar p < 0.001), but per stage only small seal (45.9% → 54.4%) and running script (47.0% → 58.4%) improved clearly on those shared images; the other six stages changed within noise (p > 0.1). The table below uses the full 31,546-image set.
 
 | Stage | Test images | top-1 | top-5 | top-1 (simplified = traditional) | Previous model top-1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -50,15 +50,15 @@ On 31,546 leak-free test images, the model reached 69.8% top-1 and 86.7% top-5 a
 | Spring and Autumn | 900 | 55.3% | 74.0% | 56.1% | 54.3% |
 | Warring States | 8,340 | 67.2% | 83.1% | 70.2% | 67.2% |
 | Small seal | 2,188 | 57.9% | 86.2% | 70.4% | 49.2% |
-| Clerical | 1,338 | 58.5% | 92.2% | 83.9% | 49.5% |
+| Clerical | 1,338 | 58.4% | 92.2% | 83.9% | 49.5% |
 | Running | 3,297 | 57.2% | 75.1% | 64.1% | 38.5% |
 | Cursive | 3,224 | 65.4% | 84.9% | 73.7% | 61.3% |
 
 ![Top-1 accuracy per stage: old font matching, previous model and current model](accuracy_by_stage.png)
 
-*Top-1 accuracy per stage on the leak-free test set. Grey: old font matching (300 images per stage, `models/compare.json`). Light blue: previous model. Blue: current model. Source: `models/clean_eval.json`.*
+*Top-1 accuracy per stage on the full 31,546-image leak-free test set. Grey: old font matching (300 images per stage, `models/compare.json`). Light blue: previous model. Blue: current model. Source: `models/clean_eval.json`.*
 
-The old font matcher recognized almost no ancient forms. The added data helped most where it was added: running script rose from 38.5% to 57.2%, clerical from 49.5% to 58.5% and small seal from 49.2% to 57.9%.
+The old font matcher recognized almost no ancient forms. On the full test set the previous-model column looks much lower for running (38.5%), clerical (49.5%) and small seal (49.2%), but that set includes UniCalli crops the previous model never trained on, so these gaps overstate the improvement. The fair per-stage comparison is the one on the shared 26,466 images above.
 
 **End-to-end tests through the running server:**
 
@@ -79,7 +79,7 @@ The page’s JavaScript, which had the same code pasted three times, was cleaned
 
 The main lesson is that data only helps recognition once a model learns from it, and that accuracy only means something on a split without leakage. The first split let copies of the same image sit on both sides and reported about 90%. The honest figure is about 70%.
 
-- **Simplified and traditional pairs.** Many clerical and seal errors are pairs such as 为/為 and 书/書 that share images. Scoring either form as correct lifts clerical from 58.5% to 83.9% and small seal from 57.9% to 70.4%.
+- **Simplified and traditional pairs.** Many clerical and seal errors are pairs such as 为/為 and 书/書 that share images. Scoring either form as correct lifts clerical from 58.4% to 83.9% and small seal from 57.9% to 70.4%.
 - **Running and Spring and Autumn remain the weakest stages** (57.2% and 55.3% top-1). Running script still has the fewest training images among the handwritten styles.
 - **Real handwriting is untested.** Mouse drawings with ruler-straight strokes worked, but no freehand writing has been tried. Very simple shapes such as 口 and the enclosure radical 囗 are easily confused.
 - **Test images come from the same datasets** as the training images, so accuracy on new photos of rubbings or inscriptions may be lower.

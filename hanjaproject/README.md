@@ -19,12 +19,14 @@
 | 춘추 (SAC) | 900 | 55.3% | 74.0% | 56.1% | 54.3% | 0.0% |
 | 전국 (WSC) | 8,340 | 67.2% | 83.1% | 70.2% | 67.2% | 1.0% |
 | 소전 (SS) | 2,188 | 57.9% | 86.2% | 70.4% | 49.2% | 0.0% |
-| 예서 (CS) | 1,338 | 58.5% | 92.2% | 83.9% | 49.5% | 2.7% |
+| 예서 (CS) | 1,338 | 58.4% | 92.2% | 83.9% | 49.5% | 2.7% |
 | 행서 (RUNNING) | 3,297 | 57.2% | 75.1% | 64.1% | 38.5% | 1.9% |
 | 초서 (CURSIVE) | 3,224 | 65.4% | 84.9% | 73.7% | 61.3% | 0.3% |
 
-- 이전 모델은 데이터를 늘리기 전에 같은 방식으로 겹침 없이 학습한 모델입니다(기준: 이전 시험 세트 26,466장에서 70.8% → 지금 모델 71.8%, top-5 87.2% → 88.4%).
-- 늘린 데이터: UniCalli 작품 사진을 글자 박스대로 자른 14,691장(행·초·예·전), HCSU 예서·전서 폴더, 网站 篆文2 폴더. 그래서 행서(38.5% → 57.2%), 예서, 소전이 크게 올랐습니다.
+- 위 표는 모두 시험 31,546장 기준입니다. 이 세트에는 이전 모델이 학습한 적 없는 UniCalli 자른 글자가 들어 있어서, "이전 모델" 열은 이전 모델에 불리한 비교입니다.
+- 공정한 비교(두 모델 공통 시험 26,466장): 전체 top-1 70.8% → 71.8%, top-5 87.2% → 88.4% (McNemar p < 0.001). 단계별로 뚜렷하게 오른 건 소전 45.9% → 54.4%, 행서 47.0% → 58.4%뿐이고, 나머지 여섯 단계는 우연일 수 있는 차이(p > 0.1)입니다.
+- 이전 모델의 처음 발표값 70.4%에는 확장 한자 폴더를 못 읽어 이름표가 잘못 붙은 시험 이미지 175장이 섞여 있었고, 이를 빼면 70.8%입니다.
+- 늘린 데이터: UniCalli 작품 사진을 글자 박스대로 자른 14,691장(행·초·예·전), HCSU 예서·전서 폴더, 网站 篆文2 폴더. 첫 버전의 행서·초서 낱자는 HCSU에서 왔습니다.
 - 예전 방식 열은 시대마다 300장으로 잰 값입니다 (`train/compare.py`, `models/compare.json`).
 - 시험 결과 전체는 `models/clean_eval.json`, `retrain_v2/result_v2.json`, 분할 통계는 `retrain_v2/build_stats.json`에 있습니다.
 
@@ -111,12 +113,14 @@ On 31,546 test images, split so that no identical or near-identical image appear
 | Spring and Autumn (SAC) | 900 | 55.3% | 74.0% | 56.1% | 54.3% | 0.0% |
 | Warring States (WSC) | 8,340 | 67.2% | 83.1% | 70.2% | 67.2% | 1.0% |
 | Small seal (SS) | 2,188 | 57.9% | 86.2% | 70.4% | 49.2% | 0.0% |
-| Clerical (CS) | 1,338 | 58.5% | 92.2% | 83.9% | 49.5% | 2.7% |
+| Clerical (CS) | 1,338 | 58.4% | 92.2% | 83.9% | 49.5% | 2.7% |
 | Running (RUNNING) | 3,297 | 57.2% | 75.1% | 64.1% | 38.5% | 1.9% |
 | Cursive (CURSIVE) | 3,224 | 65.4% | 84.9% | 73.7% | 61.3% | 0.3% |
 
-- The previous model was trained the same leak-free way before the data was extended (on the previous test set of 26,466 images: 70.8% → 71.8% top-1, 87.2% → 88.4% top-5).
-- Added data: 14,691 per-character crops cut from UniCalli page images (running, cursive, clerical, seal), the HCSU clerical and seal folders, and the 网站 篆文2 folder. Running script (38.5% → 57.2%), clerical and small seal improved the most.
+- All numbers in the table use the 31,546-image test set. It contains UniCalli crops the previous model never trained on, so the "previous model" column is an unfavorable comparison for it.
+- Fair comparison (26,466 test images shared by both models): overall top-1 70.8% → 71.8%, top-5 87.2% → 88.4% (McNemar p < 0.001). By stage, only small seal (45.9% → 54.4%) and running script (47.0% → 58.4%) improved clearly; the other six stages changed within noise (p > 0.1).
+- The previous model's first reported 70.4% included 175 mislabeled test images from an unread extension-character folder; without them it scores 70.8%.
+- Added data: 14,691 per-character crops cut from UniCalli page images (running, cursive, clerical, seal), the HCSU clerical and seal folders, and the 网站 篆文2 folder. The first version's running and cursive single characters came from HCSU.
 - The old-method column was measured on 300 images per stage (`train/compare.py`, `models/compare.json`).
 - Full test results: `models/clean_eval.json`, `retrain_v2/result_v2.json`; split statistics: `retrain_v2/build_stats.json`.
 
