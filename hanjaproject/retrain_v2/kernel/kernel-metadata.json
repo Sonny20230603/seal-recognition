@@ -1,0 +1,17 @@
+{
+  "id": "sonnyson2021/hanja-evolution-cnn-v2",
+  "title": "Hanja Evolution CNN v2",
+  "code_file": "hanja-evolution-cnn-v2.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [],
+  "dataset_sources": ["sonnyson2021/hanja-evolution-64-v2"],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

@@ -4,24 +4,31 @@
 인식은 모아둔 옛 자형 데이터로 Kaggle GPU에서 학습한 CNN(작은 ResNet, 64x64 입력, 8,079자)으로 합니다.
 화면은 한국어 / English / 日本語 / 中文(繁體) / 中文(简体) 중에서 고를 수 있습니다.
 
+전체 보고서(영어, 서론~결론): [docs/REPORT.md](docs/REPORT.md)
+
 ## 결과
 
-학습에 쓰지 않은 검증 이미지 24,579장 기준: **top-1 89.8%, top-5 97.2%** (8,079자 중 하나를 고르는 문제)
+학습과 시험에 같은(또는 거의 같은) 그림이 들어가지 않게 나눈 시험 이미지 31,546장 기준: **top-1 69.8%, top-5 86.7%** (8,079자 중 하나를 고르는 문제). 간체·번체를 같은 글자로 치면 top-1 75.2%입니다.
 
-| 시대 | 검증 장수 | top-1 | top-5 | 예전 방식 top-1 (폰트 형상 비교) |
-|---|---:|---:|---:|---:|
-| 갑골문 (OBC) | 3,061 | 90.7% | 97.6% | 0.0% |
-| 금문 (BI) | 3,115 | 85.1% | 97.1% | 0.7% |
-| 춘추 (SAC) | 1,237 | 87.5% | 95.7% | 0.0% |
-| 전국 (WSC) | 5,616 | 89.0% | 96.0% | 1.0% |
-| 소전 (SS) | 1,464 | 96.6% | 99.7% | 0.0% |
-| 예서 (CS) | 804 | 49.8% | 100.0% | 2.7% |
-| 행서 (RUNNING) | 258 | 44.6% | 70.9% | 1.9% |
-| 초서 (CURSIVE) | 9,024 | 95.6% | 98.2% | 0.3% |
+> 정정: 처음 올린 89.8% / 97.2%는 검증 이미지의 약 75%가 학습 이미지(또는 그 사본)와 겹쳐서 부풀려진 값이었습니다. 아래는 겹침을 없앤 분할에서 다시 잰 값입니다.
 
-- 예전 방식 열은 시대마다 검증 이미지 300장으로 잰 값입니다 (`train/compare.py`, 결과는 `models/compare.json`).
-- 예서 top-1이 낮은 건 대부분 为/為, 书/書처럼 간체·번체 짝에 같은 그림이 들어 있는 데이터 중복 때문입니다. 행서는 학습 이미지가 1,954장뿐이라 실제로 약합니다.
-- 바퀴별 기록은 `models/history.json`, 최종 값은 `models/metrics.json`에 있습니다.
+| 시대 | 시험 장수 | top-1 | top-5 | top-1 (간체=번체) | 이전 모델 top-1 | 예전 방식 top-1 (폰트 형상 비교) |
+|---|---:|---:|---:|---:|---:|---:|
+| 갑골문 (OBC) | 7,404 | 85.5% | 95.5% | 86.9% | 85.3% | 0.0% |
+| 금문 (BI) | 4,855 | 72.8% | 89.5% | 78.4% | 72.0% | 0.7% |
+| 춘추 (SAC) | 900 | 55.3% | 74.0% | 56.1% | 54.3% | 0.0% |
+| 전국 (WSC) | 8,340 | 67.2% | 83.1% | 70.2% | 67.2% | 1.0% |
+| 소전 (SS) | 2,188 | 57.9% | 86.2% | 70.4% | 49.2% | 0.0% |
+| 예서 (CS) | 1,338 | 58.4% | 92.2% | 83.9% | 49.5% | 2.7% |
+| 행서 (RUNNING) | 3,297 | 57.2% | 75.1% | 64.1% | 38.5% | 1.9% |
+| 초서 (CURSIVE) | 3,224 | 65.4% | 84.9% | 73.7% | 61.3% | 0.3% |
+
+- 위 표는 모두 시험 31,546장 기준입니다. 이 세트에는 이전 모델이 학습한 적 없는 UniCalli 자른 글자가 들어 있어서, "이전 모델" 열은 이전 모델에 불리한 비교입니다.
+- 공정한 비교(두 모델 공통 시험 26,466장): 전체 top-1 70.8% → 71.8%, top-5 87.2% → 88.4% (McNemar p < 0.001). 단계별로 뚜렷하게 오른 건 소전 45.9% → 54.4%, 행서 47.0% → 58.4%뿐이고, 나머지 여섯 단계는 우연일 수 있는 차이(p > 0.1)입니다.
+- 이전 모델의 처음 발표값 70.4%에는 확장 한자 폴더를 못 읽어 이름표가 잘못 붙은 시험 이미지 175장이 섞여 있었고, 이를 빼면 70.8%입니다.
+- 늘린 데이터: UniCalli 작품 사진을 글자 박스대로 자른 14,691장(행·초·예·전), HCSU 예서·전서 폴더, 网站 篆文2 폴더. 첫 버전의 행서·초서 낱자는 HCSU에서 왔습니다.
+- 예전 방식 열은 시대마다 300장으로 잰 값입니다 (`train/compare.py`, `models/compare.json`).
+- 시험 결과 전체는 `models/clean_eval.json`, `retrain_v2/result_v2.json`, 분할 통계는 `retrain_v2/build_stats.json`에 있습니다.
 
 ## 데이터셋 (모두 비상업 라이선스 — 상업적 사용 불가)
 
@@ -53,14 +60,18 @@
 
 > 주의: 코드에 `E:\Hanjaproject\...` 경로가 직접 적혀 있습니다 (`evobc_web.py`, `download_evobc.py`, `start_server.bat`, `train/*.py`). 다른 위치에서 쓰려면 이 경로들을 고쳐야 합니다.
 
-## 다시 학습하기 (Kaggle GPU)
+## 다시 학습하기 (Kaggle GPU, 겹침 없는 분할)
 
-1. `python train/build_manifest.py` — 데이터 폴더를 훑어 `{글자: {시대: [이미지]}}` 목록 만들기
-2. `python train/export_dataset.py` — 64x64 흑백으로 맞춘 `kaggle_upload/data.npz` + `labels.json` 만들기 (글자·시대당 최대 25장, 10% 검증, 현대 폰트 렌더링 추가)
-3. `kaggle datasets create -p kaggle_upload` (비공개) 후 `kaggle kernels push -p kaggle_kernel`
-   - `kaggle_kernel/kernel-metadata.json`의 `id`, `dataset_sources`를 본인 Kaggle 계정에 맞게 바꾸세요.
-4. 끝나면 `kaggle kernels output <id> -p models` — `/train` 페이지가 실행 중이면 상태·로그를 보여주고 끝난 뒤 자동으로 받아옵니다.
-5. `python train/compare.py` — 예전 방식과 시대별 정확도 비교
+1. `python train/crop_unicalli.py`: UniCalli 작품 사진을 `data.csv` 글자 박스대로 잘라 `CURSIVE/unicalli_crops/<서체>/<글자>/`에 저장 (해서 제외)
+2. 뷰어 서버를 한 번 켜서 색인 캐시 `models/index_cache.json`을 만들기 (중복 사본 제거, 새 폴더 포함)
+3. `python train/build_v2.py`: 같은 그림·거의 같은 그림·같은 작품 쪽에서 자른 글자를 한 묶음으로 두고, 묶음 단위로 학습/시험을 나눠 `retrain_v2/upload/data.npz` + `labels.json` 만들기
+4. `kaggle datasets create -p retrain_v2/upload` (비공개) 후 `kaggle kernels push -p retrain_v2/kernel`
+   - `kernel-metadata.json`과 `dataset-metadata.json`의 `id`, `dataset_sources`를 본인 Kaggle 계정에 맞게 바꾸세요.
+5. 끝나면 `kaggle kernels output <id> -p retrain_v2/output` (`/train` 페이지가 실행 중이면 자동으로 받아옴)
+6. `python train/evaluate_v2.py E:\Hanjaproject retrain_v2`: 시대별·출처별 top-1/top-5 (간체=번체 기준 포함)
+7. 결과가 기존보다 좋으면 `retrain_v2/output/model.onnx`를 `models/`로 복사
+
+`train/export_dataset.py`(처음 방식)는 같은 그림의 사본이 학습과 검증에 함께 들어가 정확도가 부풀려집니다. 비교용으로만 남겨 두었습니다.
 
 ## 파일
 
@@ -72,6 +83,10 @@
 - `train/monitor.py` — `/train` 학습 과정 페이지와 Kaggle 상태 확인
 - `train/i18n.js` — 5개 언어 번역
 - `kaggle_kernel/train_hanja.py` — Kaggle 학습 스크립트 (단계별 한국어 설명 로그)
+- `train/crop_unicalli.py` — UniCalli 작품 사진을 글자별로 자르기
+- `train/build_variants.py`, `train/variants.json` — 간체·번체 대응표 (OpenCC 표로 생성, 조회할 때 두 자형을 함께 보여줌)
+- `train/build_v2.py`, `train/evaluate_v2.py` — 겹침 없는 학습/시험 분할과 평가
+- `retrain_v2/kernel/` — 재학습 v2 Kaggle 커널, `retrain_v2/*.json` — 분할 통계와 시험 결과
 
 ---
 
@@ -79,28 +94,35 @@
 
 # hanjaproject: Chinese Character Evolution Viewer
 
+Full project report (introduction to conclusion): [docs/REPORT.md](docs/REPORT.md)
+
 A local web app that recognizes a Chinese character from handwriting or a photo, then shows in one row how its form changed: **oracle-bone → bronze → Spring and Autumn → Warring States → small seal → clerical → running → cursive**.
 Recognition uses a CNN (a small ResNet, 64x64 input, 8,079 characters) trained on a Kaggle GPU with the collected historical form data.
 The interface can be shown in Korean, English, Japanese, Traditional Chinese or Simplified Chinese.
 
 ## Results
 
-On 24,579 validation images not used in training: **top-1 89.8%, top-5 97.2%** (choosing one of 8,079 characters).
+On 31,546 test images, split so that no identical or near-identical image appears in both training and test: **top-1 69.8%, top-5 86.7%** (choosing one of 8,079 characters). Counting simplified and traditional forms as the same character, top-1 is 75.2%.
 
-| Stage | Validation images | top-1 | top-5 | Old method top-1 (font shape matching) |
-|---|---:|---:|---:|---:|
-| Oracle-bone (OBC) | 3,061 | 90.7% | 97.6% | 0.0% |
-| Bronze (BI) | 3,115 | 85.1% | 97.1% | 0.7% |
-| Spring and Autumn (SAC) | 1,237 | 87.5% | 95.7% | 0.0% |
-| Warring States (WSC) | 5,616 | 89.0% | 96.0% | 1.0% |
-| Small seal (SS) | 1,464 | 96.6% | 99.7% | 0.0% |
-| Clerical (CS) | 804 | 49.8% | 100.0% | 2.7% |
-| Running (RUNNING) | 258 | 44.6% | 70.9% | 1.9% |
-| Cursive (CURSIVE) | 9,024 | 95.6% | 98.2% | 0.3% |
+> Correction: the 89.8% / 97.2% first reported was inflated, because about 75% of the validation images overlapped training images or their copies. The numbers below were measured on a split with that overlap removed.
 
-- The old-method column was measured on 300 validation images per stage (`train/compare.py`, results in `models/compare.json`).
-- Low clerical top-1 is mostly a data duplication issue: simplified/traditional pairs such as 为/為 and 书/書 contain the same image. Running script is genuinely weak, with only 1,954 training images.
-- Per-epoch history is in `models/history.json`, final values in `models/metrics.json`.
+| Stage | Test images | top-1 | top-5 | top-1 (simplified = traditional) | Previous model top-1 | Old method top-1 (font shape matching) |
+|---|---:|---:|---:|---:|---:|---:|
+| Oracle-bone (OBC) | 7,404 | 85.5% | 95.5% | 86.9% | 85.3% | 0.0% |
+| Bronze (BI) | 4,855 | 72.8% | 89.5% | 78.4% | 72.0% | 0.7% |
+| Spring and Autumn (SAC) | 900 | 55.3% | 74.0% | 56.1% | 54.3% | 0.0% |
+| Warring States (WSC) | 8,340 | 67.2% | 83.1% | 70.2% | 67.2% | 1.0% |
+| Small seal (SS) | 2,188 | 57.9% | 86.2% | 70.4% | 49.2% | 0.0% |
+| Clerical (CS) | 1,338 | 58.4% | 92.2% | 83.9% | 49.5% | 2.7% |
+| Running (RUNNING) | 3,297 | 57.2% | 75.1% | 64.1% | 38.5% | 1.9% |
+| Cursive (CURSIVE) | 3,224 | 65.4% | 84.9% | 73.7% | 61.3% | 0.3% |
+
+- All numbers in the table use the 31,546-image test set. It contains UniCalli crops the previous model never trained on, so the "previous model" column is an unfavorable comparison for it.
+- Fair comparison (26,466 test images shared by both models): overall top-1 70.8% → 71.8%, top-5 87.2% → 88.4% (McNemar p < 0.001). By stage, only small seal (45.9% → 54.4%) and running script (47.0% → 58.4%) improved clearly; the other six stages changed within noise (p > 0.1).
+- The previous model's first reported 70.4% included 175 mislabeled test images from an unread extension-character folder; without them it scores 70.8%.
+- Added data: 14,691 per-character crops cut from UniCalli page images (running, cursive, clerical, seal), the HCSU clerical and seal folders, and the 网站 篆文2 folder. The first version's running and cursive single characters came from HCSU.
+- The old-method column was measured on 300 images per stage (`train/compare.py`, `models/compare.json`).
+- Full test results: `models/clean_eval.json`, `retrain_v2/result_v2.json`; split statistics: `retrain_v2/build_stats.json`.
 
 ## Datasets (mostly non-commercial licenses; no commercial use)
 
@@ -132,14 +154,18 @@ All three pages share a top menu (Viewer / Downloads / Training), and the chosen
 
 > Note: paths such as `E:\Hanjaproject\...` are hard-coded (`evobc_web.py`, `download_evobc.py`, `start_server.bat`, `train/*.py`). Change them to run from another location.
 
-## Retraining (Kaggle GPU)
+## Retraining (Kaggle GPU, leak-free split)
 
-1. `python train/build_manifest.py`: scan the data folders and build a `{character: {stage: [images]}}` list
-2. `python train/export_dataset.py`: build `kaggle_upload/data.npz` (64x64 grayscale) + `labels.json` (at most 25 images per character and stage, 10% validation, plus modern font renderings)
-3. `kaggle datasets create -p kaggle_upload` (private), then `kaggle kernels push -p kaggle_kernel`
-   - Change `id` and `dataset_sources` in `kaggle_kernel/kernel-metadata.json` to your own Kaggle account.
-4. When it finishes, `kaggle kernels output <id> -p models`. If the `/train` page is running, it shows the status and log and downloads the output automatically when done.
-5. `python train/compare.py`: compare per-stage accuracy with the old method
+1. `python train/crop_unicalli.py`: crop UniCalli page images into per-character images using the boxes in `data.csv`, saved to `CURSIVE/unicalli_crops/<style>/<char>/` (regular script left out)
+2. Start the viewer server once to build the index cache `models/index_cache.json` (duplicate copies removed, new folders included)
+3. `python train/build_v2.py`: group identical images, near-identical images and crops from the same page, then split train/test by group into `retrain_v2/upload/data.npz` + `labels.json`
+4. `kaggle datasets create -p retrain_v2/upload` (private), then `kaggle kernels push -p retrain_v2/kernel`
+   - Change `id` and `dataset_sources` in `kernel-metadata.json` and `dataset-metadata.json` to your own Kaggle account.
+5. When it finishes, `kaggle kernels output <id> -p retrain_v2/output` (the `/train` page downloads it automatically if running)
+6. `python train/evaluate_v2.py E:\Hanjaproject retrain_v2`: top-1/top-5 by stage and source, including simplified = traditional scoring
+7. If it beats the current model, copy `retrain_v2/output/model.onnx` into `models/`
+
+`train/export_dataset.py` (the first approach) puts copies of the same image in both training and validation, which inflates accuracy. It is kept only for comparison.
 
 ## Files
 
@@ -151,3 +177,7 @@ All three pages share a top menu (Viewer / Downloads / Training), and the chosen
 - `train/monitor.py`: `/train` training page and Kaggle status checks
 - `train/i18n.js`: translations for five languages
 - `kaggle_kernel/train_hanja.py`: Kaggle training script (logs each step with a Korean explanation)
+- `train/crop_unicalli.py`: crop UniCalli page images into per-character images
+- `train/build_variants.py`, `train/variants.json`: simplified/traditional table (generated from OpenCC tables; lookups show both forms together)
+- `train/build_v2.py`, `train/evaluate_v2.py`: leak-free train/test split and evaluation
+- `retrain_v2/kernel/`: the v2 Kaggle kernel; `retrain_v2/*.json`: split statistics and test results

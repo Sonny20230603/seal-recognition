@@ -13,8 +13,8 @@ STAGES = [
     ("BI", "금문 (BI)", ["bi", "bronze", "금문", "金文", "jinwen"]),
     ("SAC", "춘추 (SAC)", ["sac", "spring", "춘추", "春秋", "chunqiu"]),
     ("WSC", "전국 (WSC)", ["wsc", "warring", "전국", "战国", "戰國", "zhanguo"]),
-    ("SS", "소전 (SS)", ["ss", "seal", "소전", "小篆", "篆书", "篆書", "xiaozhuan"]),
-    ("CS", "예서 (CS)", ["cs", "clerical", "예서", "隶书", "隸書", "lishu"]),
+    ("SS", "소전 (SS)", ["ss", "seal", "소전", "小篆", "篆书", "篆書", "篆文", "-篆", "xiaozhuan"]),
+    ("CS", "예서 (CS)", ["cs", "clerical", "예서", "隶书", "隸書", "-隶", "lishu"]),
     ("RUNNING", "행서 (行書)", ["running", "xingshu", "행서", "行书", "行書", "-行"]),
     ("CURSIVE", "초서 (草書)", ["cursive", "caoshu", "chaoshu", "초서", "草书", "草書", "-草"]),
 ]
@@ -25,6 +25,14 @@ BORDER_DARK = "#2E2E2E"
 TEXT_MAIN = "#E8E8E8"
 TEXT_SUB = "#A0A0A0"
 ACCENT = "#4FC3F7"
+
+
+def is_cjk(ch: str) -> bool:
+    """한 글자가 한자인지(기본 블록 + 확장 A + 확장 B 이후)."""
+    if len(ch) != 1:
+        return False
+    o = ord(ch)
+    return 0x4E00 <= o <= 0x9FFF or 0x3400 <= o <= 0x4DBF or 0x20000 <= o <= 0x3FFFF or 0xF900 <= o <= 0xFAFF
 
 
 def detect_stage(text: str) -> str | None:
@@ -122,16 +130,16 @@ def build_index(root_dir: Path) -> dict[str, dict[str, list[Path]]]:
 
         char_found = None
         for part in reversed(rel_parts[:-1]):
-            if len(part) == 1 and "\u4e00" <= part <= "\u9fff":
+            if is_cjk(part):
                 char_found = part
                 break
         if not char_found:
             stem = img_path.stem
-            if len(stem) == 1 and "\u4e00" <= stem <= "\u9fff":
+            if is_cjk(stem):
                 char_found = stem
             else:
                 for ch in stem:
-                    if "\u4e00" <= ch <= "\u9fff":
+                    if is_cjk(ch):
                         char_found = ch
                         break
         if char_found:
