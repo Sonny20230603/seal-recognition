@@ -432,12 +432,35 @@ def merge_indexes(base: dict[str, dict[str, list[Path]]], extra: dict[str, dict[
 
 
 INDEX_CACHE_FILE = Path(__file__).resolve().parent / "models" / "index_cache.json"
+INDEX_VERSION = 3  # 색인 규칙이 바뀌면 올림 -> 캐시 다시 만듦
+VARIANTS_FILE = Path(__file__).resolve().parent / "train" / "variants.json"
+try:
+    VARIANTS = json.loads(VARIANTS_FILE.read_text(encoding="utf-8"))
+except Exception:
+    VARIANTS = {}
+
+
+def dedupe_index(index: dict) -> int:
+    """Data-CN\\EVOBC\\<글자> 폴더는 시대별 폴더와 같은 파일의 사본. 같은 파일명이 다른 곳에 있으면 사본을 뺌."""
+    removed = 0
+    for stage_map in index.values():
+        for st, paths in stage_map.items():
+            uni = [p for p in paths if "\\Data-CN\\EVOBC\\" in str(p)]
+            if not uni:
+                continue
+            others = [p for p in paths if "\\Data-CN\\EVOBC\\" not in str(p)]
+            norm = lambda q: Path(q).name.replace(" ", "_")  # 시대 폴더는 띄어쓰기, 통합 폴더는 밑줄
+            names = {norm(p) for p in others}
+            keep = [p for p in uni if norm(p) not in names]
+            removed += len(uni) - len(keep)
+            stage_map[st] = others + keep
+    return removed
 INDEXING = {"busy": True}
 
 
 def _index_signature() -> dict[str, float]:
     """데이터 폴더와 바로 아래 항목들의 수정 시각. 바뀌면 색인을 다시 만듦."""
-    sig: dict[str, float] = {}
+    sig: dict[str, float] = {"_version": INDEX_VERSION}
     for root in (DEFAULT_DIR, CURSIVE_DIR):
         if not root.exists():
             continue
@@ -481,6 +504,7 @@ def refresh_index(force: bool = True) -> int:
         merged = build_index(DEFAULT_DIR)
         cursive_idx = build_index(CURSIVE_DIR)
         merge_indexes(merged, cursive_idx)
+        dedupe_index(merged)
         _save_index_cache(sig, merged)
     # 조회에 필요한 색인부터 바로 쓸 수 있게 하고, 느린 통계(폴더 용량 등)는 그 뒤에 계산
     INDEX_CACHE = merged
@@ -695,6 +719,13 @@ HTML_PAGE = """<!DOCTYPE html>
       color: var(--muted);
     }
     .nav button { padding: 4px 10px; font-size: 12px; }
+    .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 100%; margin-top: 8px; }
+    .thumbs img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #0b0d12; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
+    .thumbs img.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .thumb-pages { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; color: var(--muted); }
+    .thumb-pages button { padding: 2px 8px; font-size: 11px; }
+    .form-badge { position: absolute; top: 2px; right: 2px; font-size: 11px; background: rgba(79,195,247,.18); color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 1px 6px; }
+    .merged-note { margin-left: 10px; font-size: 12px; color: var(--accent); }
     .status-badge { font-size: 12px; color: var(--ok); margin-left: auto; }
     .stats-grid {
       display: grid;
@@ -1040,6 +1071,16 @@ HTML_PAGE = """<!DOCTYPE html>
       renderGrid();
     }
 
+    const THUMBS = 12;
+    function pageStage(code, delta) {
+      const list = (currentData.stages && currentData.stages[code]) || [];
+      if (!list.length) return;
+      const pages = Math.ceil(list.length / THUMBS);
+      const cur = Math.floor(stageIndices[code] / THUMBS);
+      stageIndices[code] = (((cur + delta) % pages + pages) % pages) * THUMBS;
+      renderGrid();
+    }
+
     function renderGrid() {
       const grid = document.getElementById("stageGrid");
       const head = document.getElementById("timelineHead");
@@ -1052,7 +1093,8 @@ HTML_PAGE = """<!DOCTYPE html>
         const have = STAGES.filter(([c]) => ((currentData.stages || {})[c] || []).length).length;
         head.innerHTML = `<b style="font-size:26px; color:var(--text);">${currentData.char}</b>
           <span>${t("timeline_of")} · ${stageChain()}</span>
-          <span style="margin-left:10px; color:var(--ok);">${t("stages_have", { n: have })}</span>`;
+          <span style="margin-left:10px; color:var(--ok);">${t("stages_have", { n: have })}</span>
+          ${(currentData.variants || []).length > 1 ? `<span class="merged-note">${t("merged_with", { list: currentData.variants.join(" + ") })}</span>` : ""}`;
       } else {
         head.textContent = "";
       }
@@ -1072,11 +1114,19 @@ HTML_PAGE = """<!DOCTYPE html>
 
         const wrap = document.createElement("div");
         wrap.className = "img-wrap";
+        const forms = (currentData.forms && currentData.forms[code]) || [];
         if (list.length) {
           const img = document.createElement("img");
           img.src = "/api/image?path=" + encodeURIComponent(list[idx]);
           if (invert) img.className = "invert";
+          wrap.style.position = "relative";
           wrap.appendChild(img);
+          if (forms[idx] && forms[idx] !== currentData.char) {
+            const b = document.createElement("span");
+            b.className = "form-badge";
+            b.textContent = t("variant_badge", { c: forms[idx] });
+            wrap.appendChild(b);
+          }
         } else if (currentData.indexing) {
           wrap.innerHTML = "<div style='text-align:center; line-height:1.6;'>" + t("indexing_short") + "</div>";
         } else {
@@ -1092,6 +1142,31 @@ HTML_PAGE = """<!DOCTYPE html>
           <button class="btn-secondary" onclick="stepStage('${code}', 1)">▶</button>
         `;
         card.appendChild(nav);
+        if (list.length > 1) {
+          // 썸네일 갤러리: 지금 보는 그림이 들어 있는 12장 묶음을 한 번에 보여줌
+          const strip = document.createElement("div");
+          strip.className = "thumbs";
+          const start = Math.floor(idx / THUMBS) * THUMBS;
+          for (let k = start; k < Math.min(list.length, start + THUMBS); k++) {
+            const ti = document.createElement("img");
+            ti.loading = "lazy";
+            ti.src = "/api/image?path=" + encodeURIComponent(list[k]);
+            ti.className = (k === idx ? "on " : "") + (invert ? "invert" : "");
+            ti.title = (k + 1) + (forms[k] && forms[k] !== currentData.char ? " · " + forms[k] : "");
+            ti.onclick = () => { stageIndices[code] = k; renderGrid(); };
+            strip.appendChild(ti);
+          }
+          card.appendChild(strip);
+          if (list.length > THUMBS) {
+            const pg = document.createElement("div");
+            pg.className = "thumb-pages";
+            const pages = Math.ceil(list.length / THUMBS), cur = Math.floor(idx / THUMBS);
+            pg.innerHTML = `<button class="btn-secondary" onclick="pageStage('${code}', -1)">«</button>
+              <span>${t("thumb_page", { a: cur + 1, b: pages })}</span>
+              <button class="btn-secondary" onclick="pageStage('${code}', 1)">»</button>`;
+            card.appendChild(pg);
+          }
+        }
         grid.appendChild(card);
       });
     }
@@ -1327,9 +1402,17 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/char":
             qs = urllib.parse.parse_qs(parsed.query)
             ch = (qs.get("c") or [""])[0][:1]
-            stage_map = INDEX_CACHE.get(ch, {})
-            stages_out = {code: [str(p) for p in stage_map.get(code, [])] for code, _, _ in STAGES}
-            self._send_json({"char": ch, "stages": stages_out, "indexing": INDEXING["busy"]})
+            group = [ch] + [v for v in VARIANTS.get(ch, []) if v != ch]
+            stages_out, forms_out = {}, {}
+            for code, _, _ in STAGES:
+                lst, frm = [], []
+                for g in group:  # 찾은 글자 먼저, 그다음 간체/번체 짝
+                    for p in INDEX_CACHE.get(g, {}).get(code, []):
+                        lst.append(str(p)); frm.append(g)
+                stages_out[code], forms_out[code] = lst, frm
+            used = [g for g in group if any(g in f for f in forms_out.values())]
+            self._send_json({"char": ch, "stages": stages_out, "forms": forms_out,
+                             "variants": used, "indexing": INDEXING["busy"]})
             return
 
         if parsed.path == "/api/image":

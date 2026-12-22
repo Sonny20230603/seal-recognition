@@ -14,3 +14,10 @@ train/export.log
 access_token*
 kaggle.json
 models/index_cache.json
+
+# 재학습 v2 데이터·결과 가중치
+retrain_v2/upload/
+retrain_v2/output/
+*.npz
+models/backup_*/
+CURSIVE/unicalli_crops/

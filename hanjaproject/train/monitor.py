@@ -4,8 +4,10 @@ from pathlib import Path
 
 ROOT = Path(r"E:\Hanjaproject")
 KAGGLE = ROOT / ".venv" / "Scripts" / "kaggle.exe"
-META = ROOT / "kaggle_kernel" / "kernel-metadata.json"
-MODELS = ROOT / "models"
+# 재학습 v2 커널이 있으면 그것을 보여줌. 결과는 retrain_v2/output 으로 받고(뷰어 모델은 따로 확인 후 교체).
+_V2 = ROOT / "retrain_v2" / "kernel" / "kernel-metadata.json"
+META = _V2 if _V2.exists() else ROOT / "kaggle_kernel" / "kernel-metadata.json"
+MODELS = ROOT / "retrain_v2" / "output" if _V2.exists() else ROOT / "models"
 FILES = {  # /train/file?name= 로 보여줄 수 있는 파일만
     "stage_samples.png": ROOT / "train" / "stage_samples.png",
     "aug_examples.png": ROOT / "train" / "aug_examples.png",

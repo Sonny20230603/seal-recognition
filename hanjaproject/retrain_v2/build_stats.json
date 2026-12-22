@@ -1,0 +1,67 @@
+{
+ "rows": 295871,
+ "train": 264325,
+ "test": 31546,
+ "test_from_old_split": 26466,
+ "old_test_rows": 26640,
+ "exact_overlap": 0,
+ "group_overlap": 0,
+ "gen_dropped": 0,
+ "classes_in_test": 7451,
+ "per_stage": {
+  "OBC": {
+   "train": 29847,
+   "test": 7404
+  },
+  "BI": {
+   "train": 21746,
+   "test": 4855
+  },
+  "SAC": {
+   "train": 6617,
+   "test": 900
+  },
+  "WSC": {
+   "train": 38054,
+   "test": 8340
+  },
+  "SS": {
+   "train": 10122,
+   "test": 2188
+  },
+  "CS": {
+   "train": 5270,
+   "test": 1338
+  },
+  "RUNNING": {
+   "train": 6080,
+   "test": 3297
+  },
+  "CURSIVE": {
+   "train": 106194,
+   "test": 3224
+  },
+  "FONT": {
+   "train": 40395,
+   "test": 0
+  }
+ },
+ "test_by_source": {
+  "EVOBC": 24200,
+  "UniCalli-crop": 4716,
+  "HCSU": 665,
+  "nccu-Test": 1088,
+  "nccu-Validation": 872,
+  "nccu-Training": 5
+ },
+ "train_by_source": {
+  "EVOBC": 107660,
+  "UniCalli-crop": 8999,
+  "HCSU": 4068,
+  "nccu-Training": 17437,
+  "nccu-Validation": 4439,
+  "nccu-Test": 5498,
+  "nccu-gen": 75829,
+  "FONT": 40395
+ }
+}
